@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,11 +10,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 /**
- * Rimborso spese: beneficiario (member), voci (refund_items), ricevuta, allegati, stato.
+ * Rimborso spese: beneficiario (member o recipient_name), voci (refund_items), ricevuta, allegati, stato.
  */
 class ExpenseRefund extends Model
 {
-    protected $fillable = ['member_id', 'refund_date', 'status', 'total', 'receipt_id'];
+    protected $fillable = ['member_id', 'recipient_name', 'refund_date', 'status', 'total', 'receipt_id'];
+
+    protected $appends = ['beneficiary_display_name'];
 
     protected function casts(): array
     {
@@ -46,6 +49,18 @@ class ExpenseRefund extends Model
     public function primaNotaEntries(): MorphMany
     {
         return $this->morphMany(PrimaNotaEntry::class, 'entryable');
+    }
+
+    /** Nome beneficiario: socio in anagrafica oppure nome inserito a mano. */
+    protected function beneficiaryDisplayName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            if ($this->member) {
+                return trim($this->member->cognome . ' ' . $this->member->nome);
+            }
+
+            return trim((string) $this->recipient_name);
+        });
     }
 
     /** Ricalcola total da refundItems. */

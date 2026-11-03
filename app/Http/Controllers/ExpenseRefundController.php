@@ -109,12 +109,17 @@ class ExpenseRefundController extends Controller
         }
 
         $rules = [
-            'member_id' => 'required|exists:members,id',
             'refund_date' => 'required|date',
             'items' => $requestForSelf ? 'required|array|min:1' : 'nullable|array',
             'items.*.description' => 'nullable|string|max:255',
             'items.*.amount' => 'required|numeric|min:'.($requestForSelf ? '0.01' : '0'),
         ];
+        if ($requestForSelf) {
+            $rules['member_id'] = 'required|exists:members,id';
+        } else {
+            $rules['member_id'] = 'nullable|exists:members,id';
+            $rules['recipient_name'] = 'nullable|string|max:255';
+        }
         $messages = [
             'items.required' => 'Inserisci almeno una voce di rimborso prima di inviare la richiesta.',
             'items.min' => 'Inserisci almeno una voce di rimborso con importo maggiore di zero.',
@@ -125,10 +130,30 @@ class ExpenseRefundController extends Controller
             return redirect()->back()->withInput()->withErrors(['member_id' => 'Puoi richiedere un rimborso solo per te stesso.']);
         }
 
+        $memberId = $request->filled('member_id') ? (int) $request->member_id : null;
+        $recipientName = null;
+        if (! $requestForSelf) {
+            if ($memberId) {
+                $recipientName = null;
+            } else {
+                $recipientName = $request->filled('recipient_name') ? trim($request->recipient_name) : null;
+                if ($recipientName === '') {
+                    $recipientName = null;
+                }
+            }
+            if (! $memberId && ! $recipientName) {
+                return redirect()->back()->withInput()->withErrors([
+                    'member_id' => 'Seleziona un beneficiario dall\'anagrafica oppure inserisci nome e cognome a mano.',
+                    'recipient_name' => 'Seleziona un beneficiario dall\'anagrafica oppure inserisci nome e cognome a mano.',
+                ]);
+            }
+        }
+
         $status = $requestForSelf ? 'richiesta' : 'bozza';
 
         $refund = ExpenseRefund::create([
-            'member_id' => $request->member_id,
+            'member_id' => $requestForSelf ? $request->member_id : $memberId,
+            'recipient_name' => $requestForSelf ? null : $recipientName,
             'refund_date' => $request->refund_date,
             'status' => $status,
         ]);

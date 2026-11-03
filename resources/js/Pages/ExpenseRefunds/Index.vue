@@ -98,7 +98,7 @@ const statusClass = (status) => {
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             <tr v-for="r in refunds.data" :key="r.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                 <td class="px-4 py-2">{{ r.refund_date ? new Date(r.refund_date).toLocaleDateString('it-IT') : '' }}</td>
-                                <td class="px-4 py-2">{{ r.member ? r.member.cognome + ' ' + r.member.nome : '—' }}</td>
+                                <td class="px-4 py-2">{{ r.beneficiary_display_name || (r.member ? r.member.cognome + ' ' + r.member.nome : r.recipient_name) || '—' }}</td>
                                 <td class="px-4 py-2">€ {{ Number(r.total).toFixed(2) }}</td>
                                 <td class="px-4 py-2"><span class="px-2 py-0.5 rounded text-xs" :class="statusClass(r.status)">{{ statusLabel(r.status) }}</span></td>
                                 <td class="px-4 py-2 text-right">

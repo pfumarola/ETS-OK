@@ -76,4 +76,16 @@ class Incasso extends Model
     {
         return $this->morphOne(Receipt::class, 'receivable');
     }
+
+    /**
+     * Eliminabile solo se generico (altro) e relativo all'anno corrente.
+     */
+    public function canBeDeleted(): bool
+    {
+        if ($this->type !== self::TYPE_ALTRO || ! $this->paid_at) {
+            return false;
+        }
+
+        return (int) $this->paid_at->format('Y') === (int) date('Y');
+    }
 }

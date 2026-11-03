@@ -4,10 +4,11 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import MemberTagsInput from '@/Components/MemberTagsInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 
-const props = defineProps({ memberTypes: Array, nextNumeroTessera: Number });
+const props = defineProps({ memberTypes: Array, tags: Array, nextNumeroTessera: Number });
 
 const form = useForm({
     member_type_id: '',
@@ -23,6 +24,7 @@ const form = useForm({
     telefono: '',
     note: '',
     presentare_domanda: false,
+    tags: [],
 });
 </script>
 
@@ -109,6 +111,7 @@ const form = useForm({
                     <InputLabel for="note" value="Note" />
                     <textarea id="note" v-model="form.note" rows="2" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm"></textarea>
                 </div>
+                <MemberTagsInput v-model="form.tags" :suggestions="tags" :error="form.errors.tags || form.errors['tags.0']" />
                 <div class="flex gap-2">
                     <PrimaryButton type="submit" :disabled="form.processing"><CheckIcon class="size-4 me-2" aria-hidden="true" />Salva</PrimaryButton>
                     <Link :href="route('members.index')" class="inline-flex items-center gap-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md font-medium text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-gray-700"><ArrowLeftIcon class="size-4 me-1" aria-hidden="true" />Annulla</Link>

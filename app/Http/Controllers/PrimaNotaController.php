@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conto;
+use App\Models\Fondo;
 use App\Models\PrimaNotaEntry;
 use App\Services\RendicontoCassaSchema;
 use Illuminate\Http\Request;
@@ -31,16 +32,26 @@ class PrimaNotaController extends Controller
         if ($request->filled('rendiconto_code')) {
             $query->where('rendiconto_code', $request->rendiconto_code);
         }
+        if ($request->filled('fondo_id')) {
+            $query->where('fondo_id', $request->fondo_id);
+        }
+        if ($request->filled('conto_id')) {
+            $query->where('conto_id', $request->conto_id);
+        }
 
-        $entries = $query->with('conto')->orderByDesc('date')->orderByDesc('id')->paginate(30)->withQueryString();
+        $entries = $query->with(['conto', 'fondo'])->orderByDesc('date')->orderByDesc('id')->paginate(30)->withQueryString();
         $rendicontoVoci = RendicontoCassaSchema::getSelectableVoices();
         $macroAreas = RendicontoCassaSchema::getMacroAreasForSelect();
+        $fondi = Fondo::ordered()->get(['id', 'name', 'code', 'attivo']);
+        $conti = Conto::ordered()->get(['id', 'name', 'code']);
 
         return Inertia::render('PrimaNota/Index', [
             'entries' => $entries,
             'rendicontoVoci' => $rendicontoVoci,
             'macroAreas' => $macroAreas,
-            'filters' => $request->only('from', 'to', 'rendiconto_code'),
+            'fondi' => $fondi,
+            'conti' => $conti,
+            'filters' => $request->only('from', 'to', 'rendiconto_code', 'fondo_id', 'conto_id'),
         ]);
     }
 
@@ -55,6 +66,7 @@ class PrimaNotaController extends Controller
             'rendicontoVoci' => RendicontoCassaSchema::getSelectableVoices(),
             'macroAreas' => RendicontoCassaSchema::getMacroAreasForSelect(),
             'conti' => $conti,
+            'fondi' => Fondo::attivi()->ordered()->get(['id', 'name', 'code']),
             'oldInput' => $request->old(),
         ]);
     }
@@ -64,6 +76,7 @@ class PrimaNotaController extends Controller
         $validCodes = RendicontoCassaSchema::getValidCodes();
         $request->validate([
             'conto_id' => 'required|exists:conti,id',
+            'fondo_id' => 'nullable|exists:fondi,id',
             'rendiconto_code' => 'required|string|in:' . implode(',', $validCodes),
             'date' => 'required|date',
             'amount' => 'required|numeric',
@@ -98,6 +111,7 @@ class PrimaNotaController extends Controller
         }
 
         PrimaNotaEntry::create($request->only('conto_id', 'rendiconto_code', 'date', 'amount', 'description', 'gestione') + [
+            'fondo_id' => $request->filled('fondo_id') ? $request->fondo_id : null,
             'competenza_cassa' => $request->boolean('competenza_cassa', true),
         ]);
 
@@ -107,11 +121,20 @@ class PrimaNotaController extends Controller
     public function edit(PrimaNotaEntry $prima_nota_entry)
     {
         $conti = Conto::attivi()->ordered()->get(['id', 'name', 'code', 'type']);
+        $fondiQuery = Fondo::attivi()->ordered();
+        $fondi = $fondiQuery->get(['id', 'name', 'code']);
+        if ($prima_nota_entry->fondo_id && ! $fondi->contains('id', $prima_nota_entry->fondo_id)) {
+            $current = Fondo::find($prima_nota_entry->fondo_id, ['id', 'name', 'code']);
+            if ($current) {
+                $fondi = $fondi->prepend($current);
+            }
+        }
         return Inertia::render('PrimaNota/Edit', [
             'entry' => $prima_nota_entry,
             'rendicontoVoci' => RendicontoCassaSchema::getSelectableVoices(),
             'macroAreas' => RendicontoCassaSchema::getMacroAreasForSelect(),
             'conti' => $conti,
+            'fondi' => $fondi,
         ]);
     }
 
@@ -120,6 +143,7 @@ class PrimaNotaController extends Controller
         $validCodes = RendicontoCassaSchema::getValidCodes();
         $request->validate([
             'conto_id' => 'required|exists:conti,id',
+            'fondo_id' => 'nullable|exists:fondi,id',
             'rendiconto_code' => 'required|string|in:' . implode(',', $validCodes),
             'date' => 'required|date',
             'amount' => 'required|numeric',
@@ -153,6 +177,7 @@ class PrimaNotaController extends Controller
         }
 
         $prima_nota_entry->update($request->only('conto_id', 'rendiconto_code', 'date', 'amount', 'description', 'gestione') + [
+            'fondo_id' => $request->filled('fondo_id') ? $request->fondo_id : null,
             'competenza_cassa' => $request->boolean('competenza_cassa', true),
         ]);
 

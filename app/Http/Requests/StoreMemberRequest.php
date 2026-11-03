@@ -34,6 +34,8 @@ class StoreMemberRequest extends FormRequest
             'indirizzo' => 'nullable|string|max:255',
             'telefono' => 'nullable|string|max:50',
             'note' => 'nullable|string',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string|max:50',
         ];
     }
 }

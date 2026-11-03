@@ -114,7 +114,7 @@ const attachmentError = computed(() => {
         <Head title="Rimborso spese" />
         <template #header>
             <div class="flex justify-between items-center">
-                <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">Rimborso #{{ refund.id }} – {{ refund.member ? refund.member.cognome + ' ' + refund.member.nome : '' }}</h2>
+                <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">Rimborso #{{ refund.id }} – {{ refund.beneficiary_display_name || (refund.member ? refund.member.cognome + ' ' + refund.member.nome : refund.recipient_name) || '' }}</h2>
                 <Link :href="route('expense-refunds.index')" class="inline-flex items-center gap-1 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-300"><ArrowLeftIcon class="size-4" aria-hidden="true" />Elenco rimborsi</Link>
             </div>
         </template>

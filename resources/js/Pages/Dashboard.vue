@@ -109,7 +109,7 @@ defineProps({
                                 <Link :href="route('expense-refunds.show', r.id)" class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
                                     Rimborso #{{ r.id }}
                                 </Link>
-                                <span class="text-gray-600 dark:text-gray-300"> – {{ r.member ? r.member.cognome + ' ' + r.member.nome : '—' }} – € {{ Number(r.total ?? 0).toFixed(2) }} – {{ r.refund_date ? new Date(r.refund_date).toLocaleDateString('it-IT') : '—' }}</span>
+                                <span class="text-gray-600 dark:text-gray-300"> – {{ r.beneficiary_display_name || (r.member ? r.member.cognome + ' ' + r.member.nome : r.recipient_name) || '—' }} – € {{ Number(r.total ?? 0).toFixed(2) }} – {{ r.refund_date ? new Date(r.refund_date).toLocaleDateString('it-IT') : '—' }}</span>
                             </li>
                         </ul>
                         <Link :href="route('expense-refunds.index')" class="mt-2 inline-block text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Vedi tutti</Link>

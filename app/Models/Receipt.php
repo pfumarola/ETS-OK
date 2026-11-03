@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Ricevuta collegata a un incasso (quota o donazione) o a un rimborso spese.
@@ -30,5 +31,14 @@ class Receipt extends Model
     public function receivable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Receipt $receipt) {
+            if ($receipt->file_path) {
+                Storage::disk('local')->delete($receipt->file_path);
+            }
+        });
     }
 }

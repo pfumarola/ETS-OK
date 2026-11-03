@@ -27,7 +27,12 @@ class Settings extends Model
      */
     public static function get(string $key, mixed $default = null): mixed
     {
-        $row = DB::table('settings')->where('key', $key)->first();
+        try {
+            $row = DB::table('settings')->where('key', $key)->first();
+        } catch (\Throwable) {
+            // Tabella assente in boot precoce (installer / test prima delle migrazioni).
+            return $default;
+        }
         if (! $row) {
             return $default;
         }

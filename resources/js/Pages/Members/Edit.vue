@@ -5,10 +5,11 @@ import { computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import MemberTagsInput from '@/Components/MemberTagsInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 
-const props = defineProps({ member: Object, memberTypes: Array });
+const props = defineProps({ member: Object, memberTypes: Array, tags: Array });
 const page = usePage();
 const canManage = computed(() => page.props?.userRoles?.includes('admin') || page.props?.userRoles?.includes('segreteria'));
 const authMember = computed(() => page.props?.authMember ?? null);
@@ -27,6 +28,7 @@ const formFull = useForm({
     indirizzo: props.member.indirizzo ?? '',
     telefono: props.member.telefono ?? '',
     note: props.member.note ?? '',
+    tags: (props.member.tags ?? []).map((t) => t.name),
 });
 
 const formSocio = useForm({
@@ -165,6 +167,7 @@ const formSocio = useForm({
                     <InputLabel for="note" value="Note" />
                     <textarea id="note" v-model="formFull.note" rows="2" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm"></textarea>
                 </div>
+                <MemberTagsInput v-model="formFull.tags" :suggestions="tags" :error="formFull.errors.tags || formFull.errors['tags.0']" />
                 <div class="flex gap-2">
                     <PrimaryButton type="submit" :disabled="formFull.processing"><CheckIcon class="size-4 me-2" aria-hidden="true" />Salva</PrimaryButton>
                     <Link :href="route('members.show', member.id)" class="inline-flex items-center gap-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md font-medium text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-gray-700"><ArrowLeftIcon class="size-4 me-1" aria-hidden="true" />Annulla</Link>

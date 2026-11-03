@@ -63,7 +63,7 @@ function sectionForRoute(name) {
     if (name.startsWith('documents.') || name.startsWith('verbali.') || name.startsWith('templates.') || name.startsWith('email-templates.') || name.startsWith('receipt-templates.') || name.startsWith('mail.') || name.startsWith('convocazioni.')) return 'documenti';
     if (name.startsWith('organi.') || name.startsWith('elezioni.')) return 'organiVotazioni';
     if (name.startsWith('events.') || name.startsWith('properties.') || name.startsWith('items.') || name.startsWith('locations.') || name.startsWith('warehouses.')) return 'patrimonio';
-    if (name.startsWith('conti.') || name.startsWith('prima-nota.') || name === 'reports.accounting' || name === 'reports.rendiconto-cassa') return 'contabilita';
+    if (name.startsWith('conti.') || name.startsWith('fondi.') || name.startsWith('prima-nota.') || name === 'reports.accounting' || name === 'reports.rendiconto-cassa') return 'contabilita';
     if (name.startsWith('teams.')) return 'team';
     if (name === 'profile.show' || name.startsWith('api-tokens.')) return 'utente';
     return null;
@@ -369,6 +369,10 @@ const logout = () => {
                                     <BanknotesIcon class="size-4 shrink-0" aria-hidden="true" />
                                     Conti tesoreria
                                 </ResponsiveNavLink>
+                                <ResponsiveNavLink :href="route('fondi.index')" :active="route().current('fondi.*')">
+                                    <FolderIcon class="size-4 shrink-0" aria-hidden="true" />
+                                    Fondi
+                                </ResponsiveNavLink>
                                 <ResponsiveNavLink :href="route('prima-nota.index')" :active="route().current('prima-nota.*')">
                                     <DocumentTextIcon class="size-4 shrink-0" aria-hidden="true" />
                                     Prima nota
@@ -580,6 +584,10 @@ const logout = () => {
                                         <NavLink :href="route('conti.index')" :active="route().current('conti.*')">
                                             <BanknotesIcon class="size-4 shrink-0" aria-hidden="true" />
                                             Conti tesoreria
+                                        </NavLink>
+                                        <NavLink :href="route('fondi.index')" :active="route().current('fondi.*')">
+                                            <FolderIcon class="size-4 shrink-0" aria-hidden="true" />
+                                            Fondi
                                         </NavLink>
                                         <NavLink :href="route('prima-nota.index')" :active="route().current('prima-nota.*')">
                                             <DocumentTextIcon class="size-4 shrink-0" aria-hidden="true" />

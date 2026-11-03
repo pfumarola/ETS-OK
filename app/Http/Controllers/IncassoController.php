@@ -13,6 +13,7 @@ use App\Services\ReceiptService;
 use App\Services\RendicontoCassaSchema;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 /**
@@ -97,6 +98,12 @@ class IncassoController extends Controller
         }
 
         $incassi = $query->orderByDesc('paid_at')->paginate(20)->withQueryString();
+        $incassi->getCollection()->transform(function (Incasso $incasso) {
+            $incasso->setAttribute('can_delete', $incasso->canBeDeleted());
+
+            return $incasso;
+        });
+
         return Inertia::render('IncassiGenerici/Index', [
             'incassi' => $incassi,
             'filters' => $request->only('from', 'to'),
@@ -275,6 +282,30 @@ class IncassoController extends Controller
     public function show(Incasso $incasso)
     {
         $incasso->load(['member', 'subscription', 'conto', 'receipt', 'primaNotaEntry']);
+        $incasso->setAttribute('can_delete', $incasso->canBeDeleted());
+
         return Inertia::render('Incassi/Show', ['incasso' => $incasso]);
+    }
+
+    public function destroy(Incasso $incasso)
+    {
+        if (! $incasso->canBeDeleted()) {
+            return redirect()->back()->with('flash', [
+                'type' => 'error',
+                'message' => 'Si possono eliminare solo gli incassi generici dell\'anno corrente.',
+            ]);
+        }
+
+        DB::transaction(function () use ($incasso) {
+            $incasso->load(['primaNotaEntry', 'receipt']);
+            $incasso->primaNotaEntry?->delete();
+            $incasso->receipt?->delete();
+            $incasso->delete();
+        });
+
+        return redirect()->route('incassi-generici.index')->with('flash', [
+            'type' => 'success',
+            'message' => 'Incasso eliminato.',
+        ]);
     }
 }

@@ -24,6 +24,8 @@ return new class extends Migration
             });
         } elseif ($driver === 'sqlite') {
             Schema::rename('receipts', 'receipts_old');
+            // SQLite mantiene il nome dell'indice dopo il rename; va rimosso prima di ricreare la tabella.
+            DB::statement('DROP INDEX IF EXISTS receipts_number_unique');
             Schema::create('receipts', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('member_id')->nullable()->constrained('members')->cascadeOnDelete();

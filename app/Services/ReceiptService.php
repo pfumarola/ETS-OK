@@ -70,12 +70,18 @@ class ReceiptService
         }
 
         $member = $refund->member;
+        $recipientName = $refund->recipient_name;
+        if (! $member && ! $recipientName) {
+            throw new \InvalidArgumentException('Per emettere ricevuta il rimborso deve avere un beneficiario in anagrafica o un nome inserito a mano.');
+        }
+
         $number = $this->nextReceiptNumber($refund->refund_date);
         $issuedAt = $refund->refund_date->format('Y-m-d');
         $causale = Settings::get('causale_default_rimborso', 'Rimborso spese');
 
         $receipt = Receipt::create([
-            'member_id' => $member->id,
+            'member_id' => $member?->id,
+            'recipient_name' => $recipientName ?: null,
             'receivable_type' => ExpenseRefund::class,
             'receivable_id' => $refund->id,
             'number' => $number,
@@ -83,7 +89,7 @@ class ReceiptService
             'type' => 'rimborso',
         ]);
 
-        $path = $this->savePdf($receipt, $member, null, $refund->total, $causale, $issuedAt, $causale);
+        $path = $this->savePdf($receipt, $member, $recipientName, $refund->total, $causale, $issuedAt, $causale);
         $receipt->update(['file_path' => $path]);
         $refund->update(['receipt_id' => $receipt->id, 'status' => 'stampata']);
 
@@ -195,6 +201,7 @@ class ReceiptService
             'recipient_name' => $recipientName,
             'recipient_cf' => $recipientCf,
             'iban' => $iban,
+            'metodo_pagamento' => $conto?->metodo_pagamento ?: '',
             'anno' => (string) now()->year,
         ];
 

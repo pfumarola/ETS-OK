@@ -9,6 +9,7 @@ import TextInput from '@/Components/TextInput.vue';
 const props = defineProps({
     members: Object,
     memberTypes: Array,
+    tags: Array,
     filters: Object,
 });
 
@@ -17,6 +18,7 @@ const form = reactive({
     stato: props.filters?.stato ?? '',
     member_type_id: props.filters?.member_type_id ?? '',
     in_regola: props.filters?.in_regola ?? '',
+    tag_id: props.filters?.tag_id ?? '',
 });
 
 const selectedIds = ref([]);
@@ -54,6 +56,7 @@ function bulkApprove() {
         stato: form.stato,
         member_type_id: form.member_type_id,
         in_regola: form.in_regola,
+        tag_id: form.tag_id,
     }, {
         preserveScroll: true,
         onFinish: () => { bulkSubmitting.value = false; },
@@ -125,6 +128,13 @@ const search = () => {
                             <option v-for="t in memberTypes" :key="t.id" :value="t.id">{{ t.display_name || t.name }}</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Etichetta</label>
+                        <select v-model="form.tag_id" name="tag_id" class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                            <option value="">Tutte</option>
+                            <option v-for="t in tags" :key="t.id" :value="t.id">{{ t.name }}</option>
+                        </select>
+                    </div>
                     <PrimaryButton type="submit"><FunnelIcon class="size-4 me-2" aria-hidden="true" />Filtra</PrimaryButton>
                 </form>
 
@@ -181,6 +191,13 @@ const search = () => {
                                     <Link :href="route('members.show', m.id)" class="text-indigo-600 dark:text-indigo-400 hover:underline">
                                         {{ m.cognome }} {{ m.nome }}
                                     </Link>
+                                    <div v-if="m.tags?.length" class="mt-1 flex flex-wrap gap-1">
+                                        <span
+                                            v-for="tag in m.tags"
+                                            :key="tag.id"
+                                            class="inline-flex rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300 px-1.5 py-0.5 text-xs font-medium"
+                                        >{{ tag.name }}</span>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">{{ m.member_type?.display_name || m.member_type?.name }}</td>
                                 <td class="px-4 py-2">

@@ -49,7 +49,7 @@ const search = () => router.get(route('receipts.index'), form);
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             <tr v-for="r in receipts.data" :key="r.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                 <td class="px-4 py-2 font-medium">{{ r.number }}</td>
-                                <td class="px-4 py-2">{{ r.member ? r.member.cognome + ' ' + r.member.nome : '—' }}</td>
+                                <td class="px-4 py-2">{{ r.member ? r.member.cognome + ' ' + r.member.nome : (r.recipient_name || '—') }}</td>
                                 <td class="px-4 py-2">{{ r.issued_at ? new Date(r.issued_at).toLocaleDateString('it-IT') : '' }}</td>
                                 <td class="px-4 py-2 text-right">
                                     <Link :href="route('receipts.show', r.id)" class="inline-flex items-center gap-1 text-sm text-indigo-600 dark:text-indigo-400 hover:underline mr-2"><EyeIcon class="size-4" aria-hidden="true" />Dettaglio</Link>

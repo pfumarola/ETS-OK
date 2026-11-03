@@ -46,6 +46,7 @@ class ContoController extends Controller
             'code' => 'nullable|string|max:50',
             'type' => 'required|in:cassa,banca,altro',
             'iban' => 'nullable|string|max:34',
+            'metodo_pagamento' => 'nullable|string|max:255',
             'ordine' => 'nullable|integer',
             'attivo' => 'boolean',
         ]);
@@ -70,6 +71,7 @@ class ContoController extends Controller
             'code' => 'nullable|string|max:50',
             'type' => 'required|in:cassa,banca,altro',
             'iban' => 'nullable|string|max:34',
+            'metodo_pagamento' => 'nullable|string|max:255',
             'ordine' => 'nullable|integer',
             'attivo' => 'boolean',
         ]);

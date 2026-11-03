@@ -20,6 +20,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberInviteController;
 use App\Http\Controllers\MemberTypeController;
 use App\Http\Controllers\ContoController;
+use App\Http\Controllers\FondoController;
 use App\Http\Controllers\ConvocazioneController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\PublicDownloadController;
@@ -144,6 +145,7 @@ Route::middleware([
     Route::get('incassi/create', [IncassoController::class, 'create'])->name('incassi.create');
     Route::post('incassi', [IncassoController::class, 'store'])->name('incassi.store');
     Route::get('incassi/{incasso}', [IncassoController::class, 'show'])->name('incassi.show');
+    Route::delete('incassi/{incasso}', [IncassoController::class, 'destroy'])->name('incassi.destroy');
     Route::get('donations', fn () => redirect()->route('donazioni.index'))->name('donations.redirect');
     Route::get('donations/create', fn () => redirect()->route('incassi.create', ['type' => 'donazione']));
     Route::get('receipts', [ReceiptController::class, 'index'])->name('receipts.index');
@@ -174,6 +176,8 @@ Route::middleware([
 
     // Contabilità
     Route::resource('conti', ContoController::class)->except(['show']);
+    Route::get('fondi/non-assegnato', [FondoController::class, 'showNonAssegnato'])->name('fondi.non-assegnato');
+    Route::resource('fondi', FondoController::class);
     Route::get('prima-nota', [PrimaNotaController::class, 'index'])->name('prima-nota.index');
     Route::get('prima-nota/create', [PrimaNotaController::class, 'create'])->name('prima-nota.create');
     Route::post('prima-nota', [PrimaNotaController::class, 'store'])->name('prima-nota.store');

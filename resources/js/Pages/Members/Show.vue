@@ -120,6 +120,19 @@ const submitEsclusione = () => {
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Numero tessera</dt><dd>{{ member.numero_tessera ?? '—' }}</dd></div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Tipologia</dt><dd>{{ member.member_type?.display_name || member.member_type?.name }}</dd></div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-sm text-gray-500 dark:text-gray-400">Etichette</dt>
+                        <dd class="mt-1 flex flex-wrap gap-1.5">
+                            <template v-if="member.tags?.length">
+                                <span
+                                    v-for="tag in member.tags"
+                                    :key="tag.id"
+                                    class="inline-flex rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300 px-2 py-0.5 text-xs font-medium"
+                                >{{ tag.name }}</span>
+                            </template>
+                            <span v-else class="text-gray-500 dark:text-gray-400">—</span>
+                        </dd>
+                    </div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Email (anagrafica)</dt><dd>{{ member.email || '—' }}</dd></div>
                     <div v-if="member.user"><dt class="text-sm text-gray-500 dark:text-gray-400">Email account (accesso)</dt><dd>{{ member.user.email || '—' }}</dd></div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Codice fiscale</dt><dd>{{ member.codice_fiscale || '—' }}</dd></div>

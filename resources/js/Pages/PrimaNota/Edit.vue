@@ -10,7 +10,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 
-const props = defineProps({ entry: Object, rendicontoVoci: Array, macroAreas: Array, conti: Array });
+const props = defineProps({ entry: Object, rendicontoVoci: Array, macroAreas: Array, conti: Array, fondi: Array });
 const page = usePage();
 const showConfirmAnnoPrecedenteModal = ref(false);
 
@@ -18,6 +18,7 @@ const selectedMacroCode = ref('');
 
 const form = useForm({
     conto_id: props.entry?.conto_id ?? '',
+    fondo_id: props.entry?.fondo_id ?? '',
     rendiconto_code: props.entry?.rendiconto_code ?? '',
     date: props.entry?.date ? (typeof props.entry.date === 'string' ? props.entry.date.slice(0, 10) : props.entry.date) : new Date().toISOString().slice(0, 10),
     amount: props.entry?.amount ?? '',
@@ -141,6 +142,18 @@ function confirmAnnoPrecedenteProceed() {
                         <option v-for="c in conti" :key="c.id" :value="c.id">{{ c.name }}{{ c.code ? ' (' + c.code + ')' : '' }}</option>
                     </select>
                     <InputError class="mt-1" :message="form.errors.conto_id" />
+                </div>
+                <div>
+                    <InputLabel for="fondo_id" value="Fondo" />
+                    <select
+                        id="fondo_id"
+                        v-model="form.fondo_id"
+                        class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm"
+                    >
+                        <option value="">Nessuno</option>
+                        <option v-for="f in fondi" :key="f.id" :value="f.id">{{ f.name }}{{ f.code ? ' (' + f.code + ')' : '' }}</option>
+                    </select>
+                    <InputError class="mt-1" :message="form.errors.fondo_id" />
                 </div>
                 <div>
                     <InputLabel for="macro_area" value="Sezione / Area *" />

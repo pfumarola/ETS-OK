@@ -82,7 +82,7 @@ class DashboardController extends Controller
             ? ExpenseRefund::where('status', 'richiesta')
                 ->orderByDesc('refund_date')
                 ->take(10)
-                ->get(['id', 'refund_date', 'total', 'member_id'])
+                ->get(['id', 'refund_date', 'total', 'member_id', 'recipient_name'])
                 ->load('member:id,cognome,nome')
             : [];
 

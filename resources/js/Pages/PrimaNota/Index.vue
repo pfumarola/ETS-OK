@@ -6,7 +6,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 
-const props = defineProps({ entries: Object, rendicontoVoci: Array, filters: Object });
+const props = defineProps({ entries: Object, rendicontoVoci: Array, fondi: Array, conti: Array, filters: Object });
 const page = usePage();
 const showDeleteConfirmModal = ref(false);
 const pendingDeleteId = ref(null);
@@ -17,6 +17,8 @@ const form = reactive({
     from: props.filters?.from ?? '',
     to: props.filters?.to ?? '',
     rendiconto_code: props.filters?.rendiconto_code ?? '',
+    fondo_id: props.filters?.fondo_id ?? '',
+    conto_id: props.filters?.conto_id ?? '',
 });
 
 watch(() => page.props.flash, (flash) => {
@@ -93,6 +95,20 @@ function closeConfirmDestroyModal() {
                             <option v-for="v in rendicontoVoci" :key="v.code" :value="v.code">{{ v.ministerial_code ? v.ministerial_code + ' – ' + v.name : v.name }}</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fondo</label>
+                        <select v-model="form.fondo_id" class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                            <option value="">Tutti</option>
+                            <option v-for="f in fondi" :key="f.id" :value="f.id">{{ f.name }}{{ f.code ? ' (' + f.code + ')' : '' }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Conto</label>
+                        <select v-model="form.conto_id" class="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                            <option value="">Tutti</option>
+                            <option v-for="c in conti" :key="c.id" :value="c.id">{{ c.name }}{{ c.code ? ' (' + c.code + ')' : '' }}</option>
+                        </select>
+                    </div>
                     <PrimaryButton type="submit"><FunnelIcon class="size-4 me-2" aria-hidden="true" />Filtra</PrimaryButton>
                 </form>
 
@@ -102,6 +118,7 @@ function closeConfirmDestroyModal() {
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Conto</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Fondo</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Voce</th>
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Descrizione</th>
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Importo</th>
@@ -112,6 +129,10 @@ function closeConfirmDestroyModal() {
                             <tr v-for="e in entries.data" :key="e.id">
                                 <td class="px-4 py-2">{{ e.date ? new Date(e.date).toLocaleDateString('it-IT') : '' }}</td>
                                 <td class="px-4 py-2">{{ e.conto?.name ?? '—' }}</td>
+                                <td class="px-4 py-2">
+                                    <Link v-if="e.fondo" :href="route('fondi.show', e.fondo.id)" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ e.fondo.name }}</Link>
+                                    <span v-else>—</span>
+                                </td>
                                 <td class="px-4 py-2">{{ e.rendiconto_label || (e.rendiconto_code ?? '') }}</td>
                                 <td class="px-4 py-2">{{ e.description || '—' }}</td>
                                 <td class="px-4 py-2 text-right" :class="Number(e.amount) >= 0 ? 'text-green-600' : 'text-red-600'">€ {{ Number(e.amount).toFixed(2) }}</td>

@@ -15,6 +15,7 @@ const form = useForm({
     code: props.conto.code ?? '',
     type: props.conto.type ?? 'cassa',
     iban: props.conto.iban ?? '',
+    metodo_pagamento: props.conto.metodo_pagamento ?? '',
     ordine: props.conto.ordine ?? 0,
     attivo: props.conto.attivo ?? true,
 });
@@ -55,6 +56,11 @@ const form = useForm({
                     <InputLabel for="iban" value="IBAN" />
                     <TextInput id="iban" v-model="form.iban" class="mt-1 block w-full" placeholder="es. IT60X0542811101000000123456" maxlength="34" />
                     <InputError class="mt-1" :message="form.errors.iban" />
+                </div>
+                <div>
+                    <InputLabel for="metodo_pagamento" value="Modalità di pagamento" />
+                    <TextInput id="metodo_pagamento" v-model="form.metodo_pagamento" class="mt-1 block w-full" placeholder="es. Contanti, Bonifico" maxlength="255" />
+                    <InputError class="mt-1" :message="form.errors.metodo_pagamento" />
                 </div>
                 <div>
                     <InputLabel for="ordine" value="Ordine" />

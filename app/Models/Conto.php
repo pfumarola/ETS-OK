@@ -14,6 +14,7 @@ class Conto extends Model
         'code',
         'type',
         'iban',
+        'metodo_pagamento',
         'ordine',
         'attivo',
     ];

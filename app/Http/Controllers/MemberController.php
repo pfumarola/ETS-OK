@@ -10,6 +10,7 @@ use App\Models\Member;
 use App\Models\MemberType;
 use App\Models\Role;
 use App\Models\Settings;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -26,7 +27,7 @@ class MemberController extends Controller
     {
         $this->authorize('viewAny', Member::class);
 
-        $query = Member::query()->with(['memberType']);
+        $query = Member::query()->with(['memberType', 'tags']);
 
         if ($request->filled('search')) {
             $q = $request->search;
@@ -43,8 +44,10 @@ class MemberController extends Controller
         if ($request->filled('member_type_id')) {
             $query->where('member_type_id', $request->member_type_id);
         }
+        if ($request->filled('tag_id')) {
+            $query->whereHas('tags', fn ($q) => $q->where('tags.id', $request->tag_id));
+        }
 
-        $today = now()->startOfDay();
         if ($request->filled('in_regola')) {
             if ($request->in_regola === '1') {
                 $query->inRegolaConQuota();
@@ -55,6 +58,7 @@ class MemberController extends Controller
 
         $members = $query->orderBy('cognome')->orderBy('nome')->paginate(15)->withQueryString();
         $memberTypes = MemberType::orderBy('name')->get();
+        $tags = Tag::orderBy('name')->get(['id', 'name']);
 
         $inRegolaIds = Member::query()
             ->whereIn('id', $members->pluck('id'))
@@ -70,7 +74,8 @@ class MemberController extends Controller
         return Inertia::render('Members/Index', [
             'members' => $members,
             'memberTypes' => $memberTypes,
-            'filters' => $request->only('search', 'stato', 'member_type_id', 'in_regola'),
+            'tags' => $tags,
+            'filters' => $request->only('search', 'stato', 'member_type_id', 'in_regola', 'tag_id'),
         ]);
     }
 
@@ -80,6 +85,7 @@ class MemberController extends Controller
         $nextNumeroTessera = (int) Member::max('numero_tessera') + 1;
         return Inertia::render('Members/Create', [
             'memberTypes' => MemberType::orderBy('name')->get(),
+            'tags' => Tag::orderBy('name')->get(['id', 'name']),
             'nextNumeroTessera' => $nextNumeroTessera,
         ]);
     }
@@ -87,6 +93,9 @@ class MemberController extends Controller
     public function store(StoreMemberRequest $request)
     {
         $data = $request->validated();
+        $tagNames = $data['tags'] ?? [];
+        unset($data['tags']);
+
         if (empty($data['numero_tessera'])) {
             $data['numero_tessera'] = (int) Member::max('numero_tessera') + 1;
         }
@@ -100,7 +109,8 @@ class MemberController extends Controller
                 $data['data_iscrizione'] = now();
             }
         }
-        Member::create($data);
+        $member = Member::create($data);
+        $this->syncMemberTags($member, $tagNames);
         $message = $request->boolean('presentare_domanda')
             ? 'Domanda di ammissione registrata.'
             : 'Socio creato.';
@@ -112,6 +122,7 @@ class MemberController extends Controller
         $this->authorize('view', $member);
         $member->load([
             'memberType',
+            'tags',
             'user.roles',
             'incassi' => fn ($q) => $q->orderByDesc('paid_at')->with('conto'),
             'incarichi.caricaSociale.organo',
@@ -130,16 +141,44 @@ class MemberController extends Controller
     public function edit(Member $member)
     {
         $this->authorize('update', $member);
+        $member->load('tags');
         return Inertia::render('Members/Edit', [
             'member' => $member,
             'memberTypes' => MemberType::orderBy('name')->get(),
+            'tags' => Tag::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function update(UpdateMemberRequest $request, Member $member)
     {
-        $member->update($request->validated());
+        $data = $request->validated();
+        $tagNames = array_key_exists('tags', $data) ? ($data['tags'] ?? []) : null;
+        unset($data['tags']);
+
+        $member->update($data);
+        if ($tagNames !== null) {
+            $this->syncMemberTags($member, $tagNames);
+        }
         return redirect()->route('members.show', $member)->with('flash', ['type' => 'success', 'message' => 'Aggiornato.']);
+    }
+
+    /**
+     * Crea etichette mancanti (on-the-fly) e sincronizza il pivot del socio.
+     *
+     * @param  array<int, string>  $tagNames
+     */
+    private function syncMemberTags(Member $member, array $tagNames): void
+    {
+        $ids = [];
+        foreach ($tagNames as $name) {
+            $normalized = strtoupper(trim((string) $name));
+            if ($normalized === '') {
+                continue;
+            }
+            $tag = Tag::firstOrCreate(['name' => $normalized]);
+            $ids[] = $tag->id;
+        }
+        $member->tags()->sync($ids);
     }
 
     /**
@@ -393,7 +432,7 @@ class MemberController extends Controller
             $message = count($request->ids) > 0
                 ? 'Nessuno dei selezionati è un aspirante approvabile.'
                 : 'Nessun socio selezionato.';
-            return redirect()->route('members.index', $request->only('search', 'stato', 'member_type_id', 'in_regola'))
+            return redirect()->route('members.index', $request->only('search', 'stato', 'member_type_id', 'in_regola', 'tag_id'))
                 ->with('flash', ['type' => 'info', 'message' => $message]);
         }
 
@@ -404,7 +443,7 @@ class MemberController extends Controller
             $message .= $emailsSent === 1 ? ' 1 email inviata.' : " {$emailsSent} email inviate.";
         }
 
-        return redirect()->route('members.index', $request->only('search', 'stato', 'member_type_id', 'in_regola'))
+        return redirect()->route('members.index', $request->only('search', 'stato', 'member_type_id', 'in_regola', 'tag_id'))
             ->with('flash', ['type' => 'success', 'message' => $message]);
     }
 

@@ -11,6 +11,7 @@ export const receiptEditorPlaceholders = [
     { value: '{{recipient_name}}', label: 'Nome destinatario' },
     { value: '{{recipient_cf}}', label: 'Codice fiscale destinatario' },
     { value: '{{iban}}', label: 'IBAN conto incasso' },
+    { value: '{{metodo_pagamento}}', label: 'Modalità di pagamento' },
     { value: '{{anno}}', label: 'Anno corrente' },
     { value: '{{presidente}}', label: 'Presidente' },
     { value: '{{sede}}', label: 'Sede (indirizzo)' },

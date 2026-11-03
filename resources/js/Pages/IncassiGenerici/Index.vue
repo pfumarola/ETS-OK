@@ -1,5 +1,5 @@
 <script setup>
-import { PlusIcon, FunnelIcon, EyeIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline';
+import { EyeIcon, FunnelIcon, PlusIcon, ArrowLeftIcon, ArrowRightIcon, TrashIcon } from '@heroicons/vue/24/outline';
 import { reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -13,6 +13,11 @@ const form = reactive({
 });
 
 const search = () => router.get(route('incassi-generici.index'), form);
+
+function destroy(incasso) {
+    if (!confirm('Eliminare questo incasso? Verranno eliminate anche l\'eventuale ricevuta e il movimento in prima nota collegati.')) return;
+    router.delete(route('incassi.destroy', incasso.id));
+}
 </script>
 
 <template>
@@ -62,8 +67,16 @@ const search = () => router.get(route('incassi-generici.index'), form);
                                 <td class="px-4 py-2">€ {{ Number(i.amount).toFixed(2) }}</td>
                                 <td class="px-4 py-2">{{ i.conto?.name ?? '—' }}</td>
                                 <td class="px-4 py-2">{{ i.receipt ? i.receipt.number : '—' }}</td>
-                                <td class="px-4 py-2 text-right">
+                                <td class="px-4 py-2 text-right space-x-3">
                                     <Link :href="route('incassi.show', i.id)" class="inline-flex items-center gap-1 text-sm text-indigo-600 dark:text-indigo-400 hover:underline"><EyeIcon class="size-4" aria-hidden="true" />Dettaglio</Link>
+                                    <button
+                                        v-if="i.can_delete"
+                                        type="button"
+                                        @click="destroy(i)"
+                                        class="inline-flex items-center gap-1 text-sm text-red-600 dark:text-red-400 hover:underline"
+                                    >
+                                        <TrashIcon class="size-4" aria-hidden="true" />Elimina
+                                    </button>
                                 </td>
                             </tr>
                         </tbody>

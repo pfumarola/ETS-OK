@@ -17,6 +17,7 @@ class PrimaNotaEntry extends Model
 
     protected $fillable = [
         'conto_id',
+        'fondo_id',
         'rendiconto_code',
         'entryable_type',
         'entryable_id',
@@ -41,6 +42,11 @@ class PrimaNotaEntry extends Model
     public function conto(): BelongsTo
     {
         return $this->belongsTo(Conto::class);
+    }
+
+    public function fondo(): BelongsTo
+    {
+        return $this->belongsTo(Fondo::class);
     }
 
     public function entryable(): MorphTo

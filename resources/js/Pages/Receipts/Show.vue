@@ -58,7 +58,7 @@ function submitRegenerate() {
         <div class="py-6 max-w-4xl mx-auto sm:px-6">
             <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div><dt class="text-sm text-gray-500 dark:text-gray-400">Socio</dt><dd><Link v-if="receipt.member" :href="route('members.show', receipt.member.id)" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ receipt.member.cognome }} {{ receipt.member.nome }}</Link><template v-else>—</template></dd></div>
+                    <div><dt class="text-sm text-gray-500 dark:text-gray-400">Socio</dt><dd><Link v-if="receipt.member" :href="route('members.show', receipt.member.id)" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ receipt.member.cognome }} {{ receipt.member.nome }}</Link><template v-else>{{ receipt.recipient_name || '—' }}</template></dd></div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Data emissione</dt><dd>{{ receipt.issued_at ? new Date(receipt.issued_at).toLocaleDateString('it-IT') : '—' }}</dd></div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Tipo</dt><dd>{{ receipt.type }}</dd></div>
                 </dl>
