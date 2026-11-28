@@ -51,6 +51,7 @@ class SettingsController extends Controller
 
         return Inertia::render('Settings/Index', [
             'quota_annuale' => Settings::get('quota_annuale', 0),
+            'quota_validita_365_giorni' => (bool) Settings::get('quota_validita_365_giorni', false),
             'nome_associazione' => Settings::get('nome_associazione', ''),
             'site_sections' => $siteSections,
             'site_sections_list' => config('site_sections.sections', []),
@@ -91,6 +92,7 @@ class SettingsController extends Controller
         $allowedSections = config('site_sections.allowed_ids', []);
         $rules = [
             'quota_annuale' => 'required|numeric|min:0',
+            'quota_validita_365_giorni' => 'nullable|boolean',
             'nome_associazione' => 'nullable|string|max:255',
             'indirizzo_associazione' => 'nullable|string|max:255',
             'email_associazione' => 'nullable|email|max:255',
@@ -120,6 +122,7 @@ class SettingsController extends Controller
         $request->validate($rules);
 
         Settings::set('quota_annuale', $request->input('quota_annuale'));
+        Settings::set('quota_validita_365_giorni', $request->boolean('quota_validita_365_giorni') ? '1' : '0');
         Settings::set('nome_associazione', $request->input('nome_associazione', ''));
         Settings::set('indirizzo_associazione', $request->input('indirizzo_associazione', ''));
         Settings::set('email_associazione', $request->input('email_associazione', ''));

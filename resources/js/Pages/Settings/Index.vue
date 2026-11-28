@@ -12,6 +12,7 @@ import RichTextEditor from '@/Components/RichTextEditor.vue';
 
 const props = defineProps({
     quota_annuale: [Number, String],
+    quota_validita_365_giorni: Boolean,
     nome_associazione: String,
     indirizzo_associazione: String,
     email_associazione: String,
@@ -98,6 +99,7 @@ const sectionColorFields = computed(() => {
 
 const form = useForm({
     quota_annuale: props.quota_annuale != null ? String(Number(props.quota_annuale).toFixed(2)) : '0',
+    quota_validita_365_giorni: props.quota_validita_365_giorni ?? false,
     nome_associazione: props.nome_associazione ?? '',
     indirizzo_associazione: props.indirizzo_associazione ?? '',
     email_associazione: props.email_associazione ?? '',
@@ -207,6 +209,14 @@ const placeholderSottotitolo = 'Es: Benvenuti nel sito di \u007B\u007Bnome_assoc
                             <InputLabel for="quota_annuale" value="Quota associativa annuale (€)" />
                             <TextInput id="quota_annuale" v-model="form.quota_annuale" type="number" step="0.01" min="0" class="mt-1 block w-full" />
                             <InputError class="mt-1" :message="form.errors.quota_annuale" />
+                        </div>
+                        <div>
+                            <label class="inline-flex items-center gap-2">
+                                <input v-model="form.quota_validita_365_giorni" type="checkbox" class="rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-700" />
+                                <span class="text-sm text-gray-700 dark:text-gray-300">Validità a 365 giorni dal pagamento</span>
+                            </label>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Se disattivo, la quota vale per l’anno solare. Se attivo, resta valida per 365 giorni dalla data di pagamento.</p>
+                            <InputError class="mt-1" :message="form.errors.quota_validita_365_giorni" />
                         </div>
                     </div>
 

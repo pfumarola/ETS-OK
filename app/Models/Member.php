@@ -116,35 +116,42 @@ class Member extends Model
         return trim("{$this->nome} {$this->cognome}");
     }
 
+    /**
+     * Applica il vincolo di validità quota (anno solare o 365 giorni dal pagamento).
+     */
+    protected static function applyQuotaValidityConstraint(Builder $q): void
+    {
+        $q->where('type', 'quota');
+        if (Settings::get('quota_validita_365_giorni', false)) {
+            $q->where('paid_at', '>=', now()->subDays(365)->startOfDay());
+        } else {
+            $q->whereYear('paid_at', now()->year);
+        }
+    }
+
     /** Verifica se il socio è in regola con la quota sociale (basato sui pagamenti). */
     public function isInRegolaConQuota(): bool
     {
-        $currentYear = now()->year;
         return $this->incassi()
-            ->whereYear('paid_at', $currentYear)
-            ->where('type', 'quota')
+            ->where(function (Builder $q) {
+                static::applyQuotaValidityConstraint($q);
+            })
             ->exists();
     }
 
-    /** Scope: soci in regola con la quota (basato sui pagamenti dell'anno corrente). */
+    /** Scope: soci in regola con la quota. */
     public function scopeInRegolaConQuota(Builder $query): Builder
     {
-        $currentYear = now()->year;
-
-        return $query->whereHas('incassi', function (Builder $q) use ($currentYear) {
-            $q->whereYear('paid_at', $currentYear)
-                ->where('type', 'quota');
+        return $query->whereHas('incassi', function (Builder $q) {
+            static::applyQuotaValidityConstraint($q);
         });
     }
 
-    /** Scope: soci non in regola con la quota (nessun pagamento quota nell'anno corrente). */
+    /** Scope: soci non in regola con la quota. */
     public function scopeNonInRegolaConQuota(Builder $query): Builder
     {
-        $currentYear = now()->year;
-
-        return $query->whereDoesntHave('incassi', function (Builder $q) use ($currentYear) {
-            $q->whereYear('paid_at', $currentYear)
-                ->where('type', 'quota');
+        return $query->whereDoesntHave('incassi', function (Builder $q) {
+            static::applyQuotaValidityConstraint($q);
         });
     }
 

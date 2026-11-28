@@ -24,6 +24,7 @@ class InstallSeeder extends Seeder
         ]);
 
         Settings::set('quota_annuale', 50);
+        Settings::set('quota_validita_365_giorni', '0');
         Settings::set('nome_associazione', 'Associazione - Ente del Terzo Settore');
         Settings::set('indirizzo_associazione', '');
         Settings::set('codice_fiscale_associazione', '');

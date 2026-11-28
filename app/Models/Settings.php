@@ -39,6 +39,9 @@ class Settings extends Model
         if ($key === 'quota_annuale') {
             return (float) $row->value;
         }
+        if ($key === 'quota_validita_365_giorni') {
+            return filter_var($row->value, FILTER_VALIDATE_BOOLEAN);
+        }
         if ($key === 'site_sections') {
             $decoded = json_decode($row->value, true);
             return is_array($decoded) ? $decoded : [];
