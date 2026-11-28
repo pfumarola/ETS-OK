@@ -27,34 +27,10 @@ class MemberController extends Controller
     {
         $this->authorize('viewAny', Member::class);
 
-        $query = Member::query()->with(['memberType', 'tags']);
-
-        if ($request->filled('search')) {
-            $q = $request->search;
-            $query->where(function ($qry) use ($q) {
-                $qry->where('nome', 'like', "%{$q}%")
-                    ->orWhere('cognome', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('codice_fiscale', 'like', "%{$q}%");
-            });
-        }
-        if ($request->filled('stato')) {
-            $query->where('stato', $request->stato);
-        }
-        if ($request->filled('member_type_id')) {
-            $query->where('member_type_id', $request->member_type_id);
-        }
-        if ($request->filled('tag_id')) {
-            $query->whereHas('tags', fn ($q) => $q->where('tags.id', $request->tag_id));
-        }
-
-        if ($request->filled('in_regola')) {
-            if ($request->in_regola === '1') {
-                $query->inRegolaConQuota();
-            } elseif ($request->in_regola === '0') {
-                $query->nonInRegolaConQuota();
-            }
-        }
+        $query = Member::query()
+            ->with(['memberType', 'tags'])
+            ->search($request->input('search'))
+            ->applyFilters($request);
 
         $sorting = $this->applySorting($query, $request, [
             'numero_tessera' => 'numero_tessera',

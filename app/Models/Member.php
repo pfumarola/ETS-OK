@@ -161,6 +161,59 @@ class Member extends Model
         return $query->whereNotIn('stato', ['decesso', 'dimesso', 'escluso', 'moroso', 'rigettato', 'cessato']);
     }
 
+    /**
+     * Ricerca multi-campo (nome, cognome, email, CF, telefono, indirizzo, note).
+     */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $qry) use ($term) {
+            $like = "%{$term}%";
+            $qry->where('nome', 'like', $like)
+                ->orWhere('cognome', 'like', $like)
+                ->orWhere('email', 'like', $like)
+                ->orWhere('codice_fiscale', 'like', $like)
+                ->orWhere('telefono', 'like', $like)
+                ->orWhere('indirizzo', 'like', $like)
+                ->orWhere('note', 'like', $like);
+        });
+    }
+
+    /**
+     * Filtri lista soci: stato, member_type_id, tag_id, in_regola (1/0).
+     *
+     * @param  array<string, mixed>|\Illuminate\Http\Request  $filters
+     */
+    public function scopeApplyFilters(Builder $query, array|\Illuminate\Http\Request $filters): Builder
+    {
+        $filters = $filters instanceof \Illuminate\Http\Request
+            ? $filters->only(['stato', 'member_type_id', 'tag_id', 'in_regola'])
+            : $filters;
+
+        if (! empty($filters['stato'])) {
+            $query->where('stato', $filters['stato']);
+        }
+        if (! empty($filters['member_type_id'])) {
+            $query->where('member_type_id', $filters['member_type_id']);
+        }
+        if (! empty($filters['tag_id'])) {
+            $query->whereHas('tags', fn (Builder $q) => $q->where('tags.id', $filters['tag_id']));
+        }
+        if (isset($filters['in_regola']) && $filters['in_regola'] !== '' && $filters['in_regola'] !== null) {
+            if ((string) $filters['in_regola'] === '1') {
+                $query->inRegolaConQuota();
+            } elseif ((string) $filters['in_regola'] === '0') {
+                $query->nonInRegolaConQuota();
+            }
+        }
+
+        return $query;
+    }
+
     // --- Parte B: ammissione ---
     public function isAspirante(): bool
     {

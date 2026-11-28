@@ -28,6 +28,13 @@ const endpoints = [
         permission: 'read',
         responseExample: '{"id":1,"name":"...","email":"..."}',
     },
+    {
+        method: 'GET',
+        path: '/members',
+        description: 'Elenco soci paginato. Query: q (ricerca), stato, member_type_id, tag_id, in_regola (1|0), page, per_page (max 100), sort, direction.',
+        permission: 'read',
+        responseExample: '{"data":[{"id":1,"nome":"...","cognome":"...","full_name":"...","stato":"attivo","in_regola_con_quota":true}],"links":{...},"meta":{...}}',
+    },
 ];
 </script>
 
