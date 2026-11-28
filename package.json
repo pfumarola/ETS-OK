@@ -23,11 +23,12 @@
     },
     "dependencies": {
         "@heroicons/vue": "^2.2.0",
-        "@tiptap/extension-table": "^3.19.0",
         "@tiptap/extension-placeholder": "^3.19.0",
+        "@tiptap/extension-table": "^3.19.0",
         "@tiptap/extension-text-align": "^3.19.0",
         "@tiptap/extension-text-style": "^3.19.0",
         "@tiptap/starter-kit": "^3.19.0",
-        "@tiptap/vue-3": "^3.19.0"
+        "@tiptap/vue-3": "^3.19.0",
+        "sortablejs": "^1.15.7"
     }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ComposeMailController;
 use App\Http\Controllers\RendicontoCassaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardTodoController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ElezioneController;
 use App\Http\Controllers\EventController;
@@ -71,6 +72,11 @@ Route::middleware([
     'verified',
 ])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::post('dashboard/todos', [DashboardTodoController::class, 'store'])->name('dashboard.todos.store');
+    Route::patch('dashboard/todos/{dashboardTodo}', [DashboardTodoController::class, 'update'])->name('dashboard.todos.update');
+    Route::put('dashboard/todos/reorder', [DashboardTodoController::class, 'reorder'])->name('dashboard.todos.reorder');
+    Route::delete('dashboard/todos/{dashboardTodo}', [DashboardTodoController::class, 'destroy'])->name('dashboard.todos.destroy');
 
     // Utenti (solo admin)
     Route::get('users', [UserController::class, 'index'])->name('users.index');

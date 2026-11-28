@@ -3,6 +3,7 @@ import { UserGroupIcon, BanknotesIcon, ExclamationTriangleIcon, UserCircleIcon, 
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import DashboardTodoWidget from '@/Components/DashboardTodoWidget.vue';
 
 defineProps({
     forSocio: Boolean,
@@ -17,6 +18,7 @@ defineProps({
     recent_incassi: { type: Array, default: () => [] },
     organiInScadenza: { type: Array, default: () => [] },
     refunds_pending_approval: { type: Array, default: () => [] },
+    todos: { type: Array, default: () => [] },
 });
 </script>
 
@@ -97,6 +99,8 @@ defineProps({
                             </div>
                         </div>
                     </div>
+
+                    <DashboardTodoWidget :todos="todos" />
 
                     <!-- Card Da fare: rimborsi da approvare (solo se ce ne sono) -->
                     <div v-if="refunds_pending_approval?.length" class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">

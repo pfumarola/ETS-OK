@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DashboardTodo;
 use App\Models\Elezione;
 use App\Models\Event;
 use App\Models\ExpenseRefund;
@@ -95,6 +96,7 @@ class DashboardController extends Controller
             'recent_incassi' => Incasso::with('member:id,cognome,nome')->orderByDesc('paid_at')->take(5)->get(),
             'organiInScadenza' => $organiInScadenza,
             'refunds_pending_approval' => $refundsPendingApproval,
+            'todos' => DashboardTodo::orderBy('position')->get(['id', 'title', 'done', 'position']),
         ];
 
         return Inertia::render('Dashboard', $stats);
