@@ -5,6 +5,8 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({
     members: Object,
@@ -19,7 +21,11 @@ const form = reactive({
     member_type_id: props.filters?.member_type_id ?? '',
     in_regola: props.filters?.in_regola ?? '',
     tag_id: props.filters?.tag_id ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
 });
+
+const { sortBy } = useTableSort('members.index', () => form);
 
 const selectedIds = ref([]);
 const bulkSubmitting = ref(false);
@@ -166,12 +172,12 @@ const search = () => {
                                         @change="toggleSelectAll"
                                     />
                                 </th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">N. tessera</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Cognome / Nome</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Tipologia</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Stato</th>
+                                <SortableTh field="numero_tessera" label="N. tessera" :current="form" @sort="sortBy" />
+                                <SortableTh field="cognome" label="Cognome / Nome" :current="form" @sort="sortBy" />
+                                <SortableTh field="member_type" label="Tipologia" :current="form" @sort="sortBy" />
+                                <SortableTh field="stato" label="Stato" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">In regola</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Email (anagrafica)</th>
+                                <SortableTh field="email" label="Email (anagrafica)" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

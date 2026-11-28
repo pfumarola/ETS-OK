@@ -16,8 +16,7 @@ class ContoController extends Controller
     public function index(Request $request)
     {
         $query = Conto::query()
-            ->withCount(['movimenti', 'incassi'])
-            ->ordered();
+            ->withCount(['movimenti', 'incassi']);
 
         if ($request->filled('search')) {
             $term = '%' . $request->search . '%';
@@ -26,11 +25,21 @@ class ContoController extends Controller
             });
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'code' => 'code',
+            'type' => 'type',
+            'iban' => 'iban',
+            'ordine' => fn ($q, $dir) => $q->orderBy('ordine', $dir)->orderBy('name', $dir),
+            'attivo' => 'attivo',
+            'movimenti' => 'movimenti_count',
+        ], 'ordine', 'asc');
+
         $conti = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Conti/Index', [
             'conti' => $conti,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

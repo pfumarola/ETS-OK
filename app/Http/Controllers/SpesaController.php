@@ -34,11 +34,22 @@ class SpesaController extends Controller
             $query->whereDate('date', '<=', $request->to);
         }
 
-        $spese = $query->orderByDesc('date')->orderByDesc('id')->paginate(20)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'date' => 'date',
+            'description' => 'description',
+            'amount' => 'amount',
+            'conto' => function ($q, $dir) {
+                $q->leftJoin('conti', 'spese.conto_id', '=', 'conti.id')
+                    ->orderBy('conti.name', $dir)
+                    ->select('spese.*');
+            },
+        ], 'date', 'desc');
+
+        $spese = $query->paginate(20)->withQueryString();
 
         return Inertia::render('Spese/Index', [
             'spese' => $spese,
-            'filters' => $request->only('from', 'to'),
+            'filters' => array_merge($request->only('from', 'to'), $sorting),
         ]);
     }
 

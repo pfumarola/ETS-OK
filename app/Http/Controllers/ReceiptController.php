@@ -35,10 +35,21 @@ class ReceiptController extends Controller
             $query->whereDate('issued_at', '<=', $request->to);
         }
 
-        $receipts = $query->orderByDesc('issued_at')->paginate(20)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'number' => 'number',
+            'member' => function ($q, $dir) {
+                $q->leftJoin('members', 'receipts.member_id', '=', 'members.id')
+                    ->orderByRaw('COALESCE(members.cognome, receipts.recipient_name) ' . $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('receipts.*');
+            },
+            'issued_at' => 'issued_at',
+        ], 'issued_at', 'desc');
+
+        $receipts = $query->paginate(20)->withQueryString();
         return Inertia::render('Receipts/Index', [
             'receipts' => $receipts,
-            'filters' => $request->only('member_id', 'from', 'to'),
+            'filters' => array_merge($request->only('member_id', 'from', 'to'), $sorting),
         ]);
     }
 

@@ -56,7 +56,19 @@ class MemberController extends Controller
             }
         }
 
-        $members = $query->orderBy('cognome')->orderBy('nome')->paginate(15)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'numero_tessera' => 'numero_tessera',
+            'cognome' => fn ($q, $dir) => $q->orderBy('cognome', $dir)->orderBy('nome', $dir),
+            'member_type' => function ($q, $dir) {
+                $q->leftJoin('member_types', 'members.member_type_id', '=', 'member_types.id')
+                    ->orderBy('member_types.name', $dir)
+                    ->select('members.*');
+            },
+            'stato' => 'stato',
+            'email' => 'email',
+        ], 'cognome', 'asc');
+
+        $members = $query->paginate(15)->withQueryString();
         $memberTypes = MemberType::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get(['id', 'name']);
 
@@ -75,7 +87,10 @@ class MemberController extends Controller
             'members' => $members,
             'memberTypes' => $memberTypes,
             'tags' => $tags,
-            'filters' => $request->only('search', 'stato', 'member_type_id', 'in_regola', 'tag_id'),
+            'filters' => array_merge(
+                $request->only('search', 'stato', 'member_type_id', 'in_regola', 'tag_id'),
+                $sorting
+            ),
         ]);
     }
 

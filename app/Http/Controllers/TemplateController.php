@@ -15,7 +15,7 @@ class TemplateController extends Controller
 
     public function index(Request $request)
     {
-        $query = Template::orderBy('categoria')->orderBy('nome');
+        $query = Template::query();
 
         if ($request->filled('search')) {
             $query->where('nome', 'like', '%' . $request->search . '%');
@@ -24,11 +24,16 @@ class TemplateController extends Controller
             $query->where('categoria', $request->categoria);
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'nome' => 'nome',
+            'categoria' => fn ($q, $dir) => $q->orderBy('categoria', $dir)->orderBy('nome', $dir),
+        ], 'categoria', 'asc');
+
         $templates = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Templates/Index', [
             'templates' => $templates,
-            'filters' => $request->only('search', 'categoria'),
+            'filters' => array_merge($request->only('search', 'categoria'), $sorting),
         ]);
     }
 

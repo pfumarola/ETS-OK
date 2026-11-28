@@ -16,17 +16,24 @@ class LocationController extends Controller
 
     public function index(Request $request)
     {
-        $query = Location::withCount('warehouses')->orderBy('name');
+        $query = Location::withCount('warehouses');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'tipo' => 'tipo',
+            'address' => 'address',
+            'warehouses' => 'warehouses_count',
+        ], 'name', 'asc');
+
         $locations = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Locations/Index', [
             'locations' => $locations,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

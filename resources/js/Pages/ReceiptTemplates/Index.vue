@@ -1,11 +1,22 @@
 <script setup>
 import { PencilSquareIcon, ArrowLeftIcon } from '@heroicons/vue/24/outline';
+import { reactive } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
-defineProps({
+const props = defineProps({
     receiptTemplates: { type: Array, default: () => [] },
+    filters: Object,
 });
+
+const form = reactive({
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
+});
+
+const { sortBy } = useTableSort('receipt-templates.index', () => form);
 
 function previewText(input) {
     const raw = (input || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -31,7 +42,7 @@ function previewText(input) {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Tipo ricevuta</th>
+                                <SortableTh field="label" label="Tipo ricevuta" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Anteprima testo</th>
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>

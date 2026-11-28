@@ -52,10 +52,26 @@ class IncassoController extends Controller
             $query->whereDate('paid_at', '<=', $request->to);
         }
 
-        $incassi = $query->orderByDesc('paid_at')->paginate(20)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'paid_at' => 'paid_at',
+            'member' => function ($q, $dir) {
+                $q->leftJoin('members', 'incassi.member_id', '=', 'members.id')
+                    ->orderBy('members.cognome', $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('incassi.*');
+            },
+            'amount' => 'amount',
+            'conto' => function ($q, $dir) {
+                $q->leftJoin('conti', 'incassi.conto_id', '=', 'conti.id')
+                    ->orderBy('conti.name', $dir)
+                    ->select('incassi.*');
+            },
+        ], 'paid_at', 'desc');
+
+        $incassi = $query->paginate(20)->withQueryString();
         return Inertia::render('QuoteSociali/Index', [
             'incassi' => $incassi,
-            'filters' => $request->only('member_id', 'from', 'to'),
+            'filters' => array_merge($request->only('member_id', 'from', 'to'), $sorting),
             'members' => Member::orderBy('cognome')->orderBy('nome')->get(['id', 'nome', 'cognome']),
         ]);
     }
@@ -75,10 +91,26 @@ class IncassoController extends Controller
             $query->whereDate('paid_at', '<=', $request->to);
         }
 
-        $incassi = $query->orderByDesc('paid_at')->paginate(20)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'paid_at' => 'paid_at',
+            'donor' => function ($q, $dir) {
+                $q->leftJoin('members', 'incassi.member_id', '=', 'members.id')
+                    ->orderByRaw('COALESCE(members.cognome, incassi.donor_name) ' . $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('incassi.*');
+            },
+            'amount' => 'amount',
+            'conto' => function ($q, $dir) {
+                $q->leftJoin('conti', 'incassi.conto_id', '=', 'conti.id')
+                    ->orderBy('conti.name', $dir)
+                    ->select('incassi.*');
+            },
+        ], 'paid_at', 'desc');
+
+        $incassi = $query->paginate(20)->withQueryString();
         return Inertia::render('Donazioni/Index', [
             'incassi' => $incassi,
-            'filters' => $request->only('from', 'to'),
+            'filters' => array_merge($request->only('from', 'to'), $sorting),
         ]);
     }
 
@@ -97,7 +129,24 @@ class IncassoController extends Controller
             $query->whereDate('paid_at', '<=', $request->to);
         }
 
-        $incassi = $query->orderByDesc('paid_at')->paginate(20)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'paid_at' => 'paid_at',
+            'member' => function ($q, $dir) {
+                $q->leftJoin('members', 'incassi.member_id', '=', 'members.id')
+                    ->orderByRaw('COALESCE(members.cognome, incassi.donor_name) ' . $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('incassi.*');
+            },
+            'description' => 'description',
+            'amount' => 'amount',
+            'conto' => function ($q, $dir) {
+                $q->leftJoin('conti', 'incassi.conto_id', '=', 'conti.id')
+                    ->orderBy('conti.name', $dir)
+                    ->select('incassi.*');
+            },
+        ], 'paid_at', 'desc');
+
+        $incassi = $query->paginate(20)->withQueryString();
         $incassi->getCollection()->transform(function (Incasso $incasso) {
             $incasso->setAttribute('can_delete', $incasso->canBeDeleted());
 
@@ -106,7 +155,7 @@ class IncassoController extends Controller
 
         return Inertia::render('IncassiGenerici/Index', [
             'incassi' => $incassi,
-            'filters' => $request->only('from', 'to'),
+            'filters' => array_merge($request->only('from', 'to'), $sorting),
         ]);
     }
 

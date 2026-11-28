@@ -28,11 +28,19 @@ class VerbaleController extends Controller
         if ($request->filled('tipo') && in_array($request->tipo, [Verbale::TIPO_CONSIGLIO, Verbale::TIPO_ASSEMBLEA], true)) {
             $query->where('tipo', $request->tipo);
         }
-        $verbali = $query->orderByDesc('data')->paginate(15)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'data' => 'data',
+            'tipo' => 'tipo',
+            'titolo' => 'titolo',
+            'numero' => fn ($q, $dir) => $q->orderBy('anno', $dir)->orderBy('numero', $dir),
+            'stato' => 'stato',
+        ], 'data', 'desc');
+
+        $verbali = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Verbali/Index', [
             'verbali' => $verbali,
-            'filters' => ['tipo' => $request->input('tipo')],
+            'filters' => array_merge(['tipo' => $request->input('tipo')], $sorting),
         ]);
     }
 

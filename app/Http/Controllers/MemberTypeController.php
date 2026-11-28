@@ -18,17 +18,22 @@ class MemberTypeController extends Controller
 
     public function index(Request $request)
     {
-        $query = MemberType::withCount('members')->orderBy('name');
+        $query = MemberType::withCount('members');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'members' => 'members_count',
+        ], 'name', 'asc');
+
         $types = $query->paginate(15)->withQueryString();
 
         return Inertia::render('MemberTypes/Index', [
             'memberTypes' => $types,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

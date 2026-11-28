@@ -43,7 +43,7 @@ class EventController extends Controller
 
     public function index(Request $request)
     {
-        $query = Event::withCount('registrations')->orderByDesc('start_at');
+        $query = Event::withCount('registrations');
 
         if ($request->filled('search')) {
             $query->where('title', 'like', '%' . $request->search . '%');
@@ -55,11 +55,17 @@ class EventController extends Controller
             $query->whereDate('start_at', '<=', $request->to);
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'title' => 'title',
+            'start_at' => 'start_at',
+            'registrations' => 'registrations_count',
+        ], 'start_at', 'desc');
+
         $events = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Events/Index', [
             'events' => $events,
-            'filters' => $request->only('search', 'from', 'to'),
+            'filters' => array_merge($request->only('search', 'from', 'to'), $sorting),
         ]);
     }
 

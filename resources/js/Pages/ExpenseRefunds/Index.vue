@@ -4,6 +4,8 @@ import { reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({
     refunds: Object,
@@ -18,7 +20,11 @@ const form = reactive({
     to: props.filters?.to ?? '',
     member_id: props.filters?.member_id ?? '',
     status: props.filters?.status ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
 });
+
+const { sortBy } = useTableSort('expense-refunds.index', () => form);
 
 const search = () => router.get(route('expense-refunds.index'), form);
 
@@ -88,10 +94,10 @@ const statusClass = (status) => {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Beneficiario</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Totale</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Stato</th>
+                                <SortableTh field="refund_date" label="Data" :current="form" @sort="sortBy" />
+                                <SortableTh field="beneficiary" label="Beneficiario" :current="form" @sort="sortBy" />
+                                <SortableTh field="total" label="Totale" :current="form" @sort="sortBy" />
+                                <SortableTh field="status" label="Stato" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

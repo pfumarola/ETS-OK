@@ -18,17 +18,26 @@ class WarehouseController extends Controller
 
     public function index(Request $request)
     {
-        $query = Warehouse::with('location')->orderBy('name');
+        $query = Warehouse::with('location');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'location' => function ($q, $dir) {
+                $q->leftJoin('locations', 'warehouses.location_id', '=', 'locations.id')
+                    ->orderBy('locations.name', $dir)
+                    ->select('warehouses.*');
+            },
+        ], 'name', 'asc');
+
         $warehouses = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Warehouses/Index', [
             'warehouses' => $warehouses,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

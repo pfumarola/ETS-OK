@@ -15,7 +15,7 @@ class ItemController extends Controller
 
     public function index(Request $request)
     {
-        $query = Item::orderBy('name');
+        $query = Item::query();
 
         if ($request->filled('search')) {
             $term = '%' . $request->search . '%';
@@ -24,11 +24,17 @@ class ItemController extends Controller
             });
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'code' => 'code',
+            'unit' => 'unit',
+        ], 'name', 'asc');
+
         $items = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Items/Index', [
             'items' => $items,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

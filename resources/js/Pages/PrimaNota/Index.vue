@@ -5,6 +5,8 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({ entries: Object, rendicontoVoci: Array, fondi: Array, conti: Array, filters: Object });
 const page = usePage();
@@ -19,7 +21,11 @@ const form = reactive({
     rendiconto_code: props.filters?.rendiconto_code ?? '',
     fondo_id: props.filters?.fondo_id ?? '',
     conto_id: props.filters?.conto_id ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
 });
+
+const { sortBy } = useTableSort('prima-nota.index', () => form);
 
 watch(() => page.props.flash, (flash) => {
     if (flash?.type === 'confirm_anno_precedente_required' && flash?.destroy_entry_id) {
@@ -116,12 +122,12 @@ function closeConfirmDestroyModal() {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Conto</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Fondo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Voce</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Descrizione</th>
-                                <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Importo</th>
+                                <SortableTh field="date" label="Data" :current="form" @sort="sortBy" />
+                                <SortableTh field="conto" label="Conto" :current="form" @sort="sortBy" />
+                                <SortableTh field="fondo" label="Fondo" :current="form" @sort="sortBy" />
+                                <SortableTh field="rendiconto_code" label="Voce" :current="form" @sort="sortBy" />
+                                <SortableTh field="description" label="Descrizione" :current="form" @sort="sortBy" />
+                                <SortableTh field="amount" label="Importo" align="right" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase w-20">Azioni</th>
                             </tr>
                         </thead>

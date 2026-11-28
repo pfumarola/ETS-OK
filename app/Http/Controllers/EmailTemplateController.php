@@ -16,7 +16,7 @@ class EmailTemplateController extends Controller
     public function index(Request $request)
     {
         $configTypes = config('email_templates.types', []);
-        $query = EmailTemplate::query()->orderBy('tipo');
+        $query = EmailTemplate::query();
 
         if ($request->filled('search')) {
             $term = '%' . $request->search . '%';
@@ -24,6 +24,11 @@ class EmailTemplateController extends Controller
                 $q->where('tipo', 'like', $term)->orWhere('subject', 'like', $term);
             });
         }
+
+        $sorting = $this->applySorting($query, $request, [
+            'tipo' => 'tipo',
+            'subject' => 'subject',
+        ], 'tipo', 'asc');
 
         $emailTemplates = $query->paginate(10)->withQueryString();
 
@@ -35,7 +40,7 @@ class EmailTemplateController extends Controller
         return Inertia::render('EmailTemplates/Index', [
             'emailTemplates' => $emailTemplates,
             'typeLabels' => $typeLabels,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

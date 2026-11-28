@@ -1,18 +1,37 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, reactive } from 'vue';
 import { PlusIcon, EyeIcon, PencilSquareIcon, FunnelIcon } from '@heroicons/vue/24/outline';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({ elezioni: Object, organi: Array, filters: Object });
 const filterStato = ref(props.filters?.stato ?? '');
 const filterOrganoId = ref(props.filters?.organo_id ?? '');
 
+const sortForm = reactive({
+    stato: props.filters?.stato ?? '',
+    organo_id: props.filters?.organo_id ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
+});
+
+const { sortBy } = useTableSort('elezioni.index', () => {
+    sortForm.stato = filterStato.value;
+    sortForm.organo_id = filterOrganoId.value;
+    return sortForm;
+});
+
 function applicaFiltro() {
+    sortForm.stato = filterStato.value;
+    sortForm.organo_id = filterOrganoId.value;
     const q = {};
     if (filterStato.value) q.stato = filterStato.value;
     if (filterOrganoId.value) q.organo_id = filterOrganoId.value;
+    if (sortForm.sort) q.sort = sortForm.sort;
+    if (sortForm.direction) q.direction = sortForm.direction;
     router.get(route('elezioni.index'), q, { preserveState: true });
 }
 
@@ -56,10 +75,10 @@ function statoLabel(e) {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Titolo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Organo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Stato</th>
+                                <SortableTh field="titolo" label="Titolo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="organo" label="Organo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="data_elezione" label="Data" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="stato" label="Stato" :current="sortForm" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

@@ -1,15 +1,31 @@
 <script setup>
 import { PlusIcon, EyeIcon, PencilSquareIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline';
+import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({ verbali: Object, filters: Object });
 
-const currentTipo = props.filters?.tipo ?? '';
+const currentTipo = computed(() => props.filters?.tipo ?? '');
+
+const sortForm = reactive({
+  tipo: props.filters?.tipo ?? '',
+  sort: props.filters?.sort ?? '',
+  direction: props.filters?.direction ?? '',
+});
+
+const { sortBy } = useTableSort('verbali.index', () => sortForm);
 
 const applyFilter = (tipo) => {
-  router.get(route('verbali.index'), tipo ? { tipo } : {}, { preserveState: true });
+  sortForm.tipo = tipo || '';
+  const q = {};
+  if (tipo) q.tipo = tipo;
+  if (sortForm.sort) q.sort = sortForm.sort;
+  if (sortForm.direction) q.direction = sortForm.direction;
+  router.get(route('verbali.index'), q, { preserveState: true });
 };
 
 const statusLabel = (stato) => (stato === 'confermato' ? 'Confermato' : 'Bozza');
@@ -65,11 +81,11 @@ const statusClass = (stato) =>
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Tipo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Titolo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">N.</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Stato</th>
+                                <SortableTh field="data" label="Data" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="tipo" label="Tipo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="titolo" label="Titolo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="numero" label="N." :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="stato" label="Stato" :current="sortForm" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

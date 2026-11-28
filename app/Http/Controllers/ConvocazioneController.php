@@ -22,7 +22,7 @@ class ConvocazioneController extends Controller
 
     public function index(Request $request)
     {
-        $query = Convocazione::query()->with(['createdBy:id,name', 'sentBy:id,name'])->orderByDesc('scheduled_at');
+        $query = Convocazione::query()->with(['createdBy:id,name', 'sentBy:id,name']);
 
         if ($request->filled('tipo')) {
             $query->where('tipo', $request->input('tipo'));
@@ -31,9 +31,16 @@ class ConvocazioneController extends Controller
             $query->where('stato', $request->input('stato'));
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'scheduled_at' => 'scheduled_at',
+            'tipo' => 'tipo',
+            'titolo' => 'titolo',
+            'stato' => 'stato',
+        ], 'scheduled_at', 'desc');
+
         return Inertia::render('Convocazioni/Index', [
             'convocazioni' => $query->paginate(15)->withQueryString(),
-            'filters' => $request->only(['tipo', 'stato']),
+            'filters' => array_merge($request->only(['tipo', 'stato']), $sorting),
             'tipoOptions' => $this->tipoOptions(),
             'statoOptions' => $this->statoOptions(),
         ]);

@@ -23,7 +23,7 @@ class DocumentController extends Controller
 
     public function index(Request $request)
     {
-        $query = Document::query()->orderByDesc('data');
+        $query = Document::query();
 
         if ($request->filled('search')) {
             $query->where('titolo', 'like', '%' . $request->search . '%');
@@ -35,11 +35,18 @@ class DocumentController extends Controller
             $query->whereDate('data', '<=', $request->to);
         }
 
-        $documents = $query->withCount('attachments')->paginate(15)->withQueryString();
+        $query->withCount('attachments');
+        $sorting = $this->applySorting($query, $request, [
+            'data' => 'data',
+            'titolo' => 'titolo',
+            'attachments' => 'attachments_count',
+        ], 'data', 'desc');
+
+        $documents = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Documents/Index', [
             'documents' => $documents,
-            'filters' => $request->only('search', 'from', 'to'),
+            'filters' => array_merge($request->only('search', 'from', 'to'), $sorting),
         ]);
     }
 

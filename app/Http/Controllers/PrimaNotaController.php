@@ -39,7 +39,25 @@ class PrimaNotaController extends Controller
             $query->where('conto_id', $request->conto_id);
         }
 
-        $entries = $query->with(['conto', 'fondo'])->orderByDesc('date')->orderByDesc('id')->paginate(30)->withQueryString();
+        $query->with(['conto', 'fondo']);
+        $sorting = $this->applySorting($query, $request, [
+            'date' => 'date',
+            'conto' => function ($q, $dir) {
+                $q->leftJoin('conti', 'prima_nota_entries.conto_id', '=', 'conti.id')
+                    ->orderBy('conti.name', $dir)
+                    ->select('prima_nota_entries.*');
+            },
+            'fondo' => function ($q, $dir) {
+                $q->leftJoin('fondi', 'prima_nota_entries.fondo_id', '=', 'fondi.id')
+                    ->orderBy('fondi.name', $dir)
+                    ->select('prima_nota_entries.*');
+            },
+            'rendiconto_code' => 'rendiconto_code',
+            'description' => 'description',
+            'amount' => 'amount',
+        ], 'date', 'desc');
+
+        $entries = $query->paginate(30)->withQueryString();
         $rendicontoVoci = RendicontoCassaSchema::getSelectableVoices();
         $macroAreas = RendicontoCassaSchema::getMacroAreasForSelect();
         $fondi = Fondo::ordered()->get(['id', 'name', 'code', 'attivo']);
@@ -51,7 +69,10 @@ class PrimaNotaController extends Controller
             'macroAreas' => $macroAreas,
             'fondi' => $fondi,
             'conti' => $conti,
-            'filters' => $request->only('from', 'to', 'rendiconto_code', 'fondo_id', 'conto_id'),
+            'filters' => array_merge(
+                $request->only('from', 'to', 'rendiconto_code', 'fondo_id', 'conto_id'),
+                $sorting
+            ),
         ]);
     }
 

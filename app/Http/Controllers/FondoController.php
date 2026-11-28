@@ -18,8 +18,7 @@ class FondoController extends Controller
     {
         $query = Fondo::query()
             ->withCount('movimenti')
-            ->withSum('movimenti as saldo', 'amount')
-            ->ordered();
+            ->withSum('movimenti as saldo', 'amount');
 
         if ($request->filled('search')) {
             $term = '%' . $request->search . '%';
@@ -27,6 +26,15 @@ class FondoController extends Controller
                 $q->where('name', 'like', $term)->orWhere('code', 'like', $term);
             });
         }
+
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'code' => 'code',
+            'saldo' => 'saldo',
+            'movimenti' => 'movimenti_count',
+            'attivo' => 'attivo',
+            'ordine' => fn ($q, $dir) => $q->orderBy('ordine', $dir)->orderBy('name', $dir),
+        ], 'ordine', 'asc');
 
         $fondi = $query->paginate(15)->withQueryString();
 
@@ -37,7 +45,7 @@ class FondoController extends Controller
                 'saldo' => (float) PrimaNotaEntry::whereNull('fondo_id')->sum('amount'),
                 'movimenti_count' => PrimaNotaEntry::whereNull('fondo_id')->count(),
             ],
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

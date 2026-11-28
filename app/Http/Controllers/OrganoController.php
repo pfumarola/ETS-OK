@@ -16,17 +16,22 @@ class OrganoController extends Controller
 
     public function index(Request $request)
     {
-        $query = Organo::query()->orderBy('nome');
+        $query = Organo::query();
 
         if ($request->filled('search')) {
             $query->where('nome', 'like', '%' . $request->search . '%');
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'nome' => 'nome',
+            'durata_mesi' => 'durata_mesi',
+        ], 'nome', 'asc');
+
         $organi = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Organi/Index', [
             'organi' => $organi,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 

@@ -13,7 +13,7 @@ class ReceiptTemplateController extends Controller
         $this->middleware('role:admin');
     }
 
-    public function index()
+    public function index(Request $request)
     {
         $types = config('receipt_templates.types', []);
         $items = [];
@@ -26,8 +26,22 @@ class ReceiptTemplateController extends Controller
             ];
         }
 
+        $sort = in_array($request->input('sort'), ['tipo', 'label'], true)
+            ? $request->input('sort')
+            : 'tipo';
+        $direction = strtolower((string) $request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        usort($items, function ($a, $b) use ($sort, $direction) {
+            $cmp = strcmp((string) ($a[$sort] ?? ''), (string) ($b[$sort] ?? ''));
+
+            return $direction === 'desc' ? -$cmp : $cmp;
+        });
+
         return Inertia::render('ReceiptTemplates/Index', [
             'receiptTemplates' => $items,
+            'filters' => [
+                'sort' => $sort,
+                'direction' => $direction,
+            ],
         ]);
     }
 

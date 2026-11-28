@@ -23,13 +23,24 @@ class ElezioneController extends Controller
         if ($request->filled('organo_id')) {
             $query->where('organo_id', $request->organo_id);
         }
-        $elezioni = $query->orderByDesc('data_elezione')->paginate(15)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'titolo' => 'titolo',
+            'organo' => function ($q, $dir) {
+                $q->leftJoin('organi', 'elezioni.organo_id', '=', 'organi.id')
+                    ->orderBy('organi.nome', $dir)
+                    ->select('elezioni.*');
+            },
+            'data_elezione' => 'data_elezione',
+            'stato' => 'stato',
+        ], 'data_elezione', 'desc');
+
+        $elezioni = $query->paginate(15)->withQueryString();
         $organi = Organo::orderBy('nome')->get(['id', 'slug', 'nome']);
 
         return Inertia::render('Elezioni/Index', [
             'elezioni' => $elezioni,
             'organi' => $organi,
-            'filters' => $request->only('stato', 'organo_id'),
+            'filters' => array_merge($request->only('stato', 'organo_id'), $sorting),
         ]);
     }
 

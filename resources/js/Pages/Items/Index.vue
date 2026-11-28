@@ -5,12 +5,18 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({ items: Object, filters: Object });
 
 const form = reactive({
     search: props.filters?.search ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
 });
+
+const { sortBy } = useTableSort('items.index', () => form);
 
 const search = () => router.get(route('items.index'), form);
 
@@ -45,9 +51,9 @@ function elimina(id) {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Nome</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Codice</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Unità</th>
+                                <SortableTh field="name" label="Nome" :current="form" @sort="sortBy" />
+                                <SortableTh field="code" label="Codice" :current="form" @sort="sortBy" />
+                                <SortableTh field="unit" label="Unità" :current="form" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

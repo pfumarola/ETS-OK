@@ -1,8 +1,11 @@
 <script setup>
 import { PlusIcon, EyeIcon, PencilSquareIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline';
+import { computed, reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SortableTh from '@/Components/SortableTh.vue';
+import { useTableSort } from '@/Composables/useTableSort.js';
 
 const props = defineProps({
     convocazioni: Object,
@@ -11,13 +14,28 @@ const props = defineProps({
     statoOptions: Array,
 });
 
-const currentTipo = props.filters?.tipo ?? '';
-const currentStato = props.filters?.stato ?? '';
+const currentTipo = computed(() => props.filters?.tipo ?? '');
+const currentStato = computed(() => props.filters?.stato ?? '');
+
+const sortForm = reactive({
+    tipo: props.filters?.tipo ?? '',
+    stato: props.filters?.stato ?? '',
+    sort: props.filters?.sort ?? '',
+    direction: props.filters?.direction ?? '',
+});
+
+const { sortBy } = useTableSort('convocazioni.index', () => sortForm);
 
 function applyFilter(next) {
+    const tipo = next.tipo ?? currentTipo.value;
+    const stato = next.stato ?? currentStato.value;
+    sortForm.tipo = tipo;
+    sortForm.stato = stato;
     router.get(route('convocazioni.index'), {
-        tipo: (next.tipo ?? currentTipo) || undefined,
-        stato: (next.stato ?? currentStato) || undefined,
+        tipo: tipo || undefined,
+        stato: stato || undefined,
+        sort: sortForm.sort || undefined,
+        direction: sortForm.direction || undefined,
     }, { preserveState: true });
 }
 </script>
@@ -49,10 +67,10 @@ function applyFilter(next) {
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-700">
                             <tr>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Data</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Tipo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Titolo</th>
-                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Stato</th>
+                                <SortableTh field="scheduled_at" label="Data" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="tipo" label="Tipo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="titolo" label="Titolo" :current="sortForm" @sort="sortBy" />
+                                <SortableTh field="stato" label="Stato" :current="sortForm" @sort="sortBy" />
                                 <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Azioni</th>
                             </tr>
                         </thead>

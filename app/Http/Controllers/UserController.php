@@ -46,7 +46,18 @@ class UserController extends Controller
             }
         }
 
-        $users = $query->orderBy('name')->paginate(15)->withQueryString();
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'email' => 'email',
+            'member' => function ($q, $dir) {
+                $q->leftJoin('members', 'users.id', '=', 'members.user_id')
+                    ->orderBy('members.cognome', $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('users.*');
+            },
+        ], 'name', 'asc');
+
+        $users = $query->paginate(15)->withQueryString();
         $roles = Role::orderBy('name')->get(['id', 'name', 'display_name']);
         $membersForSelect = Member::query()
             ->whereNull('user_id')
@@ -57,7 +68,7 @@ class UserController extends Controller
         return Inertia::render('Users/Index', [
             'users' => $users,
             'roles' => $roles,
-            'filters' => $request->only('search', 'role', 'has_member'),
+            'filters' => array_merge($request->only('search', 'role', 'has_member'), $sorting),
             'membersForSelect' => $membersForSelect,
         ]);
     }

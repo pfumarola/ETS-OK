@@ -35,7 +35,7 @@ class ExpenseRefundController extends Controller
             abort(403, 'L\'accesso all\'area soci non è disponibile per il tuo stato attuale.');
         }
 
-        $query = ExpenseRefund::with('member')->orderByDesc('refund_date');
+        $query = ExpenseRefund::with('member');
         if ($isSocioOnly) {
             $query->where('member_id', $authMember->id);
         } else {
@@ -53,6 +53,18 @@ class ExpenseRefundController extends Controller
             $query->whereDate('refund_date', '<=', $request->to);
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'refund_date' => 'refund_date',
+            'beneficiary' => function ($q, $dir) {
+                $q->leftJoin('members', 'expense_refunds.member_id', '=', 'members.id')
+                    ->orderByRaw('COALESCE(members.cognome, expense_refunds.recipient_name) ' . $dir)
+                    ->orderBy('members.nome', $dir)
+                    ->select('expense_refunds.*');
+            },
+            'total' => 'total',
+            'status' => 'status',
+        ], 'refund_date', 'desc');
+
         $refunds = $query->paginate(20)->withQueryString();
 
         $canApprove = $user->hasRole('admin') || $user->hasRole('contabile');
@@ -61,7 +73,7 @@ class ExpenseRefundController extends Controller
             'refunds' => $refunds,
             'requestForSelf' => $isSocioOnly,
             'canApprove' => $canApprove,
-            'filters' => $request->only('from', 'to', 'member_id', 'status'),
+            'filters' => array_merge($request->only('from', 'to', 'member_id', 'status'), $sorting),
         ];
         if (! $isSocioOnly) {
             $payload['members'] = Member::orderBy('cognome')->orderBy('nome')->get(['id', 'nome', 'cognome']);

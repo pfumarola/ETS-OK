@@ -16,17 +16,23 @@ class PropertyController extends Controller
 
     public function index(Request $request)
     {
-        $query = Property::withCount('assets')->orderBy('name');
+        $query = Property::withCount('assets');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
+        $sorting = $this->applySorting($query, $request, [
+            'name' => 'name',
+            'address' => 'address',
+            'assets' => 'assets_count',
+        ], 'name', 'asc');
+
         $properties = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Properties/Index', [
             'properties' => $properties,
-            'filters' => $request->only('search'),
+            'filters' => array_merge($request->only('search'), $sorting),
         ]);
     }
 
