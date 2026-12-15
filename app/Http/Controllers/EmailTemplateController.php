@@ -130,6 +130,8 @@ class EmailTemplateController extends Controller
                 'quota_importo' => '50,00',
                 'iban' => 'IT60X0542811101000000123456',
                 'year' => (string) now()->year,
+                'signed_token' => 'eyJtIjoxLCJlIjoiZXNlbXBpb0Blc2VtcGlvLml0In0.esempio-firma',
+                'expiry_days' => '7',
             ],
         ];
 

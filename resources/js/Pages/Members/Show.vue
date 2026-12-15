@@ -44,6 +44,10 @@ const acceptInviaEmail = ref(true);
 const submitAccept = () => {
     router.post(route('members.accept-admission', props.member.id), { invia_email: acceptInviaEmail.value }, { preserveScroll: true });
 };
+const resendApprovalEmail = () => {
+    if (!confirm('Rimandare al socio l\'email di approvazione? Se il template contiene un link firmato, ne viene generato uno nuovo.')) return;
+    router.post(route('members.resend-approval-email', props.member.id), {}, { preserveScroll: true });
+};
 const showAssemblyForm = ref(false);
 const assemblyEsito = ref('accolto');
 const showDeathForm = ref(false);
@@ -225,6 +229,13 @@ const submitEsclusione = () => {
                 </form>
             </div>
 
+
+            <!-- Email di approvazione (solo staff, solo socio attivo con email) -->
+            <div v-if="canManage && member.stato === 'attivo' && member.email" class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">Email di approvazione</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Rimanda al socio l’email del template «Notifica approvazione socio». Se il template contiene un link firmato (<code v-pre>{{signed_token}}</code>), ogni invio ne genera uno nuovo con una nuova scadenza.</p>
+                <SecondaryButton type="button" @click="resendApprovalEmail">Rimanda email di approvazione</SecondaryButton>
+            </div>
 
             <!-- Cariche sociali (solo staff, solo socio attivo) -->
             <div v-if="canManage && member.stato === 'attivo'" class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">

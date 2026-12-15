@@ -92,6 +92,7 @@ Route::middleware([
     Route::resource('members', MemberController::class);
     Route::post('members/accept-admission-bulk', [MemberController::class, 'acceptAdmissionBulk'])->name('members.accept-admission-bulk');
     Route::post('members/{member}/accept-admission', [MemberController::class, 'acceptAdmission'])->name('members.accept-admission');
+    Route::post('members/{member}/resend-approval-email', [MemberController::class, 'resendApprovalEmail'])->name('members.resend-approval-email');
     Route::post('members/{member}/reject-admission', [MemberController::class, 'rejectAdmission'])->name('members.reject-admission');
     Route::post('members/{member}/communicate-rejection', [MemberController::class, 'communicateRejection'])->name('members.communicate-rejection');
     Route::post('members/{member}/register-appeal', [MemberController::class, 'registerAppeal'])->name('members.register-appeal');

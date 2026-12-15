@@ -41,6 +41,7 @@ class JetstreamServiceProvider extends ServiceProvider
             'read',
             'update',
             'delete',
+            'verify-tokens',
         ]);
     }
 }
