@@ -37,6 +37,8 @@ return [
                 'quota_importo' => 'Importo quota annuale formattato (es. 50,00)',
                 'iban' => 'IBAN del conto bancario per il bonifico (facoltativo)',
                 'year' => 'Anno corrente',
+                'signed_token' => 'Token firmato del socio (id, email, scadenza), da usare in un link verso un servizio esterno, es. https://esempio.it/attiva?token={{signed_token}}. Si verifica con l\'API /api/v1/signed-tokens/verify',
+                'expiry_days' => 'Giorni di validità del token firmato',
             ],
         ],
     ],

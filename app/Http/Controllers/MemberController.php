@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\Settings;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\SignedTokenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
@@ -347,33 +348,71 @@ class MemberController extends Controller
             'stato' => 'attivo',
         ]);
 
-        $emailSent = false;
-        if ($sendEmail && ! empty(trim((string) $member->email))) {
-            $quota = (float) Settings::get('quota_annuale', 0);
-            $quotaImporto = number_format($quota, 2, ',', '.');
-            $contoBanca = Conto::where('type', 'banca')->where('attivo', true)->ordered()->first();
-            $iban = $contoBanca && ! empty(trim((string) $contoBanca->iban)) ? trim($contoBanca->iban) : '';
-            $replacements = [
-                'appName' => Settings::get('nome_associazione', config('app.name')),
-                'member_name' => $member->full_name,
-                'quota_importo' => $quotaImporto,
-                'iban' => $iban,
-                'year' => (string) now()->year,
-            ];
-            $rendered = EmailTemplate::render('notifica_approvazione_socio', $replacements);
-            if ($rendered) {
-                try {
-                    Mail::html($rendered['body'], function ($message) use ($member, $rendered) {
-                        $message->to($member->email)->subject($rendered['subject']);
-                    });
-                    $emailSent = true;
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
-        }
+        $emailSent = $sendEmail && $this->sendApprovalEmail($member);
 
         return ['email_sent' => $emailSent];
+    }
+
+    /**
+     * Invia al socio l'email del template notifica_approvazione_socio.
+     * Restituisce true se l'email è partita. Ogni invio genera un nuovo {{signed_token}}.
+     */
+    private function sendApprovalEmail(Member $member): bool
+    {
+        if (empty(trim((string) $member->email))) {
+            return false;
+        }
+
+        $quota = (float) Settings::get('quota_annuale', 0);
+        $quotaImporto = number_format($quota, 2, ',', '.');
+        $contoBanca = Conto::where('type', 'banca')->where('attivo', true)->ordered()->first();
+        $iban = $contoBanca && ! empty(trim((string) $contoBanca->iban)) ? trim($contoBanca->iban) : '';
+        $replacements = [
+            'appName' => Settings::get('nome_associazione', config('app.name')),
+            'member_name' => $member->full_name,
+            'quota_importo' => $quotaImporto,
+            'iban' => $iban,
+            'year' => (string) now()->year,
+            'signed_token' => app(SignedTokenService::class)->issue($member),
+            'expiry_days' => (string) SignedTokenService::expiryDays(),
+        ];
+        $rendered = EmailTemplate::render('notifica_approvazione_socio', $replacements);
+        if (! $rendered) {
+            return false;
+        }
+
+        try {
+            Mail::html($rendered['body'], function ($message) use ($member, $rendered) {
+                $message->to($member->email)->subject($rendered['subject']);
+            });
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /**
+     * Rimanda l'email di approvazione a un socio attivo (es. per un nuovo link firmato).
+     */
+    public function resendApprovalEmail(Member $member)
+    {
+        // Solo staff (admin, segreteria): il socio non può rimandarla a sé stesso.
+        $this->authorize('viewAny', Member::class);
+        if ($member->stato !== 'attivo') {
+            return redirect()->route('members.show', $member)->with('flash', ['type' => 'error', 'message' => 'L\'email di approvazione si può rimandare solo a un socio attivo.']);
+        }
+        if (empty(trim((string) $member->email))) {
+            return redirect()->route('members.show', $member)->with('flash', ['type' => 'error', 'message' => 'Il socio non ha un indirizzo email.']);
+        }
+
+        if (! $this->sendApprovalEmail($member)) {
+            return redirect()->route('members.show', $member)->with('flash', ['type' => 'error', 'message' => 'Invio non riuscito: controlla il template email e la configurazione della posta.']);
+        }
+
+        return redirect()->route('members.show', $member)->with('flash', ['type' => 'success', 'message' => 'Email di approvazione inviata di nuovo al socio.']);
     }
 
     public function acceptAdmission(Request $request, Member $member)
