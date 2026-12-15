@@ -6,6 +6,8 @@ import { TableKit } from '@tiptap/extension-table';
 import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle, FontSize } from '@tiptap/extension-text-style';
+import Image from '@tiptap/extension-image';
+import { prepareImageFile, IMAGE_ACCEPT } from '@/utils/editorImages';
 import {
     BoldIcon,
     ItalicIcon,
@@ -18,6 +20,9 @@ import {
     ChevronDownIcon,
     DocumentTextIcon,
     TableCellsIcon,
+    PhotoIcon,
+    LinkIcon,
+    LinkSlashIcon,
 } from '@heroicons/vue/24/outline';
 
 const FONT_SIZES = [
@@ -62,6 +67,12 @@ const props = defineProps({
     placeholderItems: { type: Array, default: null },
     /** Abilita nodi tabella (HTML table/th/td); necessario per template ricevute con tabelle. */
     enableTable: { type: Boolean, default: false },
+    /** Mostra il menu "Placeholder" (da nascondere dove i placeholder non vengono sostituiti). */
+    showPlaceholders: { type: Boolean, default: true },
+    /** Abilita l'inserimento di immagini (incorporate come data URL base64, ridimensionate lato client). */
+    enableImages: { type: Boolean, default: false },
+    /** Mostra i pulsanti per inserire/rimuovere link. */
+    enableLink: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -70,7 +81,7 @@ const placeholderMenu = computed(() => props.placeholderItems ?? PLACEHOLDERS);
 
 function editorExtensions() {
     const list = [
-        StarterKit,
+        props.enableLink ? StarterKit.configure({ link: { openOnClick: false } }) : StarterKit,
         Placeholder.configure({ placeholder: props.placeholder }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),
         TextStyle,
@@ -78,6 +89,14 @@ function editorExtensions() {
     ];
     if (props.enableTable) {
         list.push(TableKit);
+    }
+    if (props.enableImages) {
+        list.push(
+            Image.configure({
+                allowBase64: true,
+                HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
+            }),
+        );
     }
     return list;
 }
@@ -89,6 +108,8 @@ const editor = useEditor({
         attributes: {
             class: 'prose prose-sm dark:prose-invert max-w-none min-h-[120px] px-3 py-2 focus:outline-none',
         },
+        handlePaste: (_view, event) => handleImageFiles(event.clipboardData?.files),
+        handleDrop: (_view, event) => handleImageFiles(event.dataTransfer?.files),
     },
     onUpdate: ({ editor }) => {
         emit('update:modelValue', editor.getHTML());
@@ -142,6 +163,71 @@ function insertPlaceholder(value) {
     if (!editor.value) return;
     editor.value.chain().focus().insertContent(value).run();
     placeholderDropdownOpen.value = false;
+}
+
+const imageInputRef = ref(null);
+const imageBusy = ref(false);
+
+function imageFilesFrom(fileList) {
+    return Array.from(fileList || []).filter((f) => IMAGE_ACCEPT.split(',').includes(f.type));
+}
+
+/** Gestisce incolla/trascina di file immagine; restituisce true se l'evento è stato gestito. */
+function handleImageFiles(fileList) {
+    if (!props.enableImages) return false;
+    const files = imageFilesFrom(fileList);
+    if (files.length === 0) return false;
+    insertImageFiles(files);
+    return true;
+}
+
+async function insertImageFiles(files) {
+    if (!editor.value || files.length === 0) return;
+    imageBusy.value = true;
+    try {
+        for (const file of files) {
+            try {
+                const src = await prepareImageFile(file);
+                editor.value.chain().focus().setImage({ src, alt: file.name.replace(/\.[^.]+$/, '') }).run();
+            } catch (err) {
+                window.alert(err?.message || `Impossibile inserire l'immagine ${file.name}.`);
+            }
+        }
+    } finally {
+        imageBusy.value = false;
+    }
+}
+
+function openImagePicker() {
+    imageInputRef.value?.click();
+}
+
+async function onImageInputChange(e) {
+    const files = imageFilesFrom(e.target.files);
+    e.target.value = '';
+    if (files.length === 0) {
+        window.alert('Formato non supportato: usa immagini PNG, JPEG, GIF o WebP.');
+        return;
+    }
+    await insertImageFiles(files);
+}
+
+function setLink() {
+    if (!editor.value) return;
+    const previous = editor.value.getAttributes('link').href || '';
+    const input = window.prompt('Indirizzo del link (lascia vuoto per rimuoverlo):', previous || 'https://');
+    if (input === null) return;
+    const url = input.trim();
+    if (url === '' || url === 'https://') {
+        editor.value.chain().focus().extendMarkRange('link').unsetLink().run();
+        return;
+    }
+    const href = /^(https?:|mailto:|tel:)/i.test(url) ? url : (url.includes('@') && !url.includes('/') ? `mailto:${url}` : `https://${url}`);
+    if (editor.value.state.selection.empty && !editor.value.isActive('link')) {
+        editor.value.chain().focus().insertContent({ type: 'text', text: url, marks: [{ type: 'link', attrs: { href } }] }).run();
+    } else {
+        editor.value.chain().focus().extendMarkRange('link').setLink({ href }).run();
+    }
 }
 
 function closeDropdownsIfOutside(e) {
@@ -343,10 +429,53 @@ onBeforeUnmount(() => {
                 </button>
             </template>
 
-            <span class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
+            <template v-if="enableLink">
+                <span class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
+                <button
+                    type="button"
+                    :class="[editor.isActive('link') ? 'bg-gray-300 dark:bg-gray-600 text-gray-900 dark:text-white' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700']"
+                    class="p-2 rounded"
+                    title="Inserisci o modifica link"
+                    @click="setLink"
+                >
+                    <LinkIcon class="size-4" aria-hidden="true" />
+                </button>
+                <button
+                    v-if="editor.isActive('link')"
+                    type="button"
+                    class="p-2 rounded text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"
+                    title="Rimuovi link"
+                    @click="editor.chain().focus().extendMarkRange('link').unsetLink().run()"
+                >
+                    <LinkSlashIcon class="size-4" aria-hidden="true" />
+                </button>
+            </template>
+
+            <template v-if="enableImages">
+                <span class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
+                <button
+                    type="button"
+                    class="p-2 rounded text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50"
+                    title="Inserisci immagine (PNG, JPEG, GIF, WebP)"
+                    :disabled="imageBusy"
+                    @click="openImagePicker"
+                >
+                    <PhotoIcon class="size-4" aria-hidden="true" />
+                </button>
+                <input
+                    ref="imageInputRef"
+                    type="file"
+                    class="hidden"
+                    :accept="IMAGE_ACCEPT"
+                    multiple
+                    @change="onImageInputChange"
+                />
+            </template>
+
+            <span v-if="showPlaceholders" class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
 
             <!-- Inserisci placeholder -->
-            <div ref="placeholderDropdownRef" class="relative">
+            <div v-if="showPlaceholders" ref="placeholderDropdownRef" class="relative">
                 <button
                     type="button"
                     :class="[placeholderDropdownOpen ? 'bg-gray-200 dark:bg-gray-600' : '']"
@@ -373,7 +502,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <span class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
+            <span v-if="$slots['toolbar-actions']" class="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-1" aria-hidden="true" />
             <slot name="toolbar-actions" :editor="editor" />
         </div>
         <div class="dark:text-gray-300" :style="{ minHeight }">
