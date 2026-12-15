@@ -7,10 +7,14 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import RichTextEditor from '@/Components/RichTextEditor.vue';
+import { ref } from 'vue';
 
 const props = defineProps({
     mailer: String,
     fromPreview: Object,
+    /** post_max_size di PHP in byte (0 = illimitato). */
+    postMaxBytes: { type: Number, default: 0 },
 });
 
 const form = useForm({
@@ -22,7 +26,122 @@ const form = useForm({
     is_html: false,
 });
 
+const htmlToggleKey = ref(0);
+
+function escapeHtml(text) {
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/** Testo semplice → HTML: paragrafi sulle righe vuote, a capo singoli come <br>. */
+function textToHtml(text) {
+    const normalized = (text || '').replace(/\r\n?/g, '\n').trim();
+    if (normalized === '') return '';
+    return normalized
+        .split(/\n[ \t]*\n+/)
+        .map((para) => `<p>${escapeHtml(para.trim()).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+}
+
+const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'TABLE', 'TR', 'HR']);
+
+/** HTML → testo semplice estratto dal DOM (paragrafi separati da riga vuota, elenchi con trattino). */
+function htmlToText(html) {
+    const doc = new DOMParser().parseFromString(html || '', 'text/html');
+    let out = '';
+    const walk = (node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+            out += node.nodeValue.replace(/\s+/g, ' ');
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName;
+        if (tag === 'BR') {
+            out += '\n';
+            return;
+        }
+        if (tag === 'IMG' || tag === 'SCRIPT' || tag === 'STYLE') return;
+        if (tag === 'LI') {
+            out += '\n- ';
+        } else if (BLOCK_TAGS.has(tag)) {
+            out += '\n\n';
+        } else if (tag === 'TD' || tag === 'TH') {
+            out += '\t';
+        }
+        node.childNodes.forEach(walk);
+        if (tag === 'A') {
+            const href = node.getAttribute('href');
+            if (href && href !== node.textContent.trim() && !href.startsWith('mailto:')) out += ` (${href})`;
+        }
+        if (BLOCK_TAGS.has(tag)) out += '\n\n';
+    };
+    doc.body.childNodes.forEach(walk);
+    return out
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+$/, '').replace(/^ +/, ''))
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+function htmlHasImages(html) {
+    return /<img\b/i.test(html || '');
+}
+
+function htmlHasFormatting(html) {
+    return /<(strong|b|em|i|u|s|a|h[1-6]|ul|ol|table|blockquote|code|pre)\b|style="/i.test((html || '').replace(/<img\b[^>]*>/gi, ''));
+}
+
+/** L'editor vuoto restituisce "<p></p>": va considerato come messaggio mancante. */
+function htmlIsEmpty(html) {
+    if (htmlHasImages(html)) return false;
+    const doc = new DOMParser().parseFromString(html || '', 'text/html');
+    return doc.body.textContent.replace(/ /g, ' ').trim() === '';
+}
+
+function onHtmlToggle(checked) {
+    if (checked === form.is_html) return;
+    if (checked) {
+        form.body = textToHtml(form.body);
+        form.is_html = true;
+        return;
+    }
+    const lost = [];
+    if (htmlHasImages(form.body)) lost.push('le immagini');
+    if (htmlHasFormatting(form.body)) lost.push('la formattazione');
+    if (lost.length > 0 && !window.confirm(`Passando al testo semplice ${lost.join(' e ')} andranno persi. Continuare?`)) {
+        // Annullato: ridisegna la checkbox per ripristinarla spuntata.
+        htmlToggleKey.value++;
+        return;
+    }
+    form.body = htmlIsEmpty(form.body) ? '' : htmlToText(form.body);
+    form.is_html = false;
+}
+
+function formatMb(bytes) {
+    return (bytes / 1048576).toFixed(1).replace('.', ',');
+}
+
 function submit() {
+    form.clearErrors('body');
+    if (form.is_html && htmlIsEmpty(form.body)) {
+        form.setError('body', 'Il messaggio è obbligatorio.');
+        return;
+    }
+    if (props.postMaxBytes > 0) {
+        const payload = new Blob([JSON.stringify(form.data())]).size;
+        if (payload > props.postMaxBytes * 0.98) {
+            form.setError(
+                'body',
+                `Il messaggio pesa circa ${formatMb(payload)} MB, oltre il limite del server (${formatMb(props.postMaxBytes)} MB). Riduci o rimuovi alcune immagini.`,
+            );
+            return;
+        }
+    }
     form.post(route('mail.send'), { preserveScroll: true });
 }
 
@@ -117,18 +236,33 @@ function fromLine() {
                     </div>
                     <div>
                         <InputLabel for="mail_body" value="Messaggio *" />
+                        <div v-if="form.is_html" class="mt-1">
+                            <RichTextEditor
+                                id="mail_body"
+                                v-model="form.body"
+                                placeholder="Scrivi il messaggio…"
+                                min-height="280px"
+                                :show-placeholders="false"
+                                enable-images
+                                enable-link
+                            />
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Immagini PNG, JPEG, GIF o WebP (anche incollate o trascinate): vengono ridimensionate e incorporate nell’email.
+                            </p>
+                        </div>
                         <textarea
+                            v-else
                             id="mail_body"
                             v-model="form.body"
                             rows="14"
                             required
                             class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:focus:border-indigo-600 dark:focus:ring-indigo-600 font-mono text-sm"
-                            :placeholder="form.is_html ? 'Corpo HTML (es. paragrafi, link, …)' : 'Testo del messaggio'"
+                            placeholder="Testo del messaggio"
                         />
                         <InputError class="mt-1" :message="form.errors.body" />
                     </div>
                     <label class="flex items-center gap-2 cursor-pointer select-none">
-                        <Checkbox :checked="form.is_html" @update:checked="(v) => (form.is_html = v)" />
+                        <Checkbox :key="htmlToggleKey" :checked="form.is_html" @update:checked="onHtmlToggle" />
                         <span class="text-sm text-gray-700 dark:text-gray-300">Invia come HTML</span>
                     </label>
 
