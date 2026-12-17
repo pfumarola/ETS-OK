@@ -33,6 +33,7 @@ class StoreMemberRequest extends FormRequest
             'presentare_domanda' => 'nullable|boolean',
             'indirizzo' => 'nullable|string|max:255',
             'telefono' => 'nullable|string|max:50',
+            'lingua' => 'nullable|in:it,en',
             'note' => 'nullable|string',
             'tags' => 'nullable|array',
             'tags.*' => 'string|max:50',

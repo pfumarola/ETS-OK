@@ -27,6 +27,7 @@ const formFull = useForm({
     stato: props.member.stato ?? 'attivo',
     indirizzo: props.member.indirizzo ?? '',
     telefono: props.member.telefono ?? '',
+    lingua: props.member.lingua ?? 'it',
     note: props.member.note ?? '',
     tags: (props.member.tags ?? []).map((t) => t.name),
 });
@@ -38,6 +39,7 @@ const formSocio = useForm({
     data_nascita: props.member.data_nascita ? props.member.data_nascita.slice(0, 10) : '',
     indirizzo: props.member.indirizzo ?? '',
     telefono: props.member.telefono ?? '',
+    lingua: props.member.lingua ?? 'it',
 });
 </script>
 
@@ -85,6 +87,15 @@ const formSocio = useForm({
                     <InputLabel for="socio_telefono" value="Telefono" />
                     <TextInput id="socio_telefono" v-model="formSocio.telefono" class="mt-1 block w-full" />
                     <InputError class="mt-1" :message="formSocio.errors.telefono" />
+                </div>
+                <div>
+                    <InputLabel for="socio_lingua" value="Lingua" />
+                    <select id="socio_lingua" v-model="formSocio.lingua" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                        <option value="it">Italiano</option>
+                        <option value="en">Inglese</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Lingua delle email inviate dall'associazione.</p>
+                    <InputError class="mt-1" :message="formSocio.errors.lingua" />
                 </div>
                 <div class="flex gap-2">
                     <PrimaryButton type="submit" :disabled="formSocio.processing"><CheckIcon class="size-4 me-2" aria-hidden="true" />Salva</PrimaryButton>
@@ -162,6 +173,15 @@ const formSocio = useForm({
                 <div>
                     <InputLabel for="telefono" value="Telefono" />
                     <TextInput id="telefono" v-model="formFull.telefono" class="mt-1 block w-full" />
+                </div>
+                <div>
+                    <InputLabel for="lingua" value="Lingua" />
+                    <select id="lingua" v-model="formFull.lingua" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                        <option value="it">Italiano</option>
+                        <option value="en">Inglese</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Lingua delle email inviate al socio.</p>
+                    <InputError class="mt-1" :message="formFull.errors.lingua" />
                 </div>
                 <div>
                     <InputLabel for="note" value="Note" />

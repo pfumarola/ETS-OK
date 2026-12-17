@@ -9,6 +9,7 @@ use App\Models\MemberType;
 use App\Models\Settings;
 use App\Services\PlaceholderResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
@@ -36,9 +37,11 @@ class MemberInviteController extends Controller
 
         $request->validate([
             'email' => 'required|email|max:255',
+            'lingua' => 'nullable|in:it,en',
         ]);
 
         $email = $request->input('email');
+        $lingua = EmailTemplate::normalizeLanguage($request->input('lingua'));
 
         $invite = MemberInvite::create([
             'email' => $email,
@@ -47,7 +50,12 @@ class MemberInviteController extends Controller
             'invited_by' => $request->user()->id,
         ]);
 
-        $link = URL::route('members.admission-request.form', ['token' => $invite->token], true);
+        // Per l'invito in inglese il link apre il modulo già in inglese.
+        $linkParams = ['token' => $invite->token];
+        if ($lingua === 'en') {
+            $linkParams['lang'] = 'en';
+        }
+        $link = URL::route('members.admission-request.form', $linkParams, true);
         $expiryDays = (int) config('member-invite.expiry_days', 7);
         $appName = Settings::get('nome_associazione', config('app.name'));
         $quotaImporto = number_format((float) Settings::get('quota_annuale', 0), 2, ',', '.');
@@ -55,16 +63,31 @@ class MemberInviteController extends Controller
         try {
             $rendered = EmailTemplate::render('invito_ammissione', [
                 'link' => $link,
+                // Compatibilità con template che usano ancora {{link_en}}.
+                'link_en' => URL::route('members.admission-request.form', ['token' => $invite->token, 'lang' => 'en'], true),
                 'expiry_days' => (string) $expiryDays,
                 'appName' => $appName,
                 'quota_importo' => $quotaImporto,
                 'year' => (string) now()->year,
-            ]);
+            ], $lingua);
 
             if ($rendered) {
                 Mail::html($rendered['body'], function ($message) use ($email, $rendered) {
                     $message->to($email)->subject($rendered['subject']);
                 });
+            } elseif ($lingua === 'en') {
+                Mail::raw(
+                    "Hello,\n\n"
+                    . "You have been invited to apply for membership of {$appName}.\n\n"
+                    . "Click the link below to fill in the form (the link is personal and can be used only once):\n\n"
+                    . "{$link}\n\n"
+                    . "The link is valid for {$expiryDays} days. Please do not share it.\n\n"
+                    . "Kind regards,\n{$appName}",
+                    function ($message) use ($email, $appName) {
+                        $message->to($email)
+                            ->subject("[{$appName}] Invitation to apply for membership");
+                    }
+                );
             } else {
                 Mail::raw(
                     "Buongiorno,\n\n"
@@ -124,11 +147,15 @@ class MemberInviteController extends Controller
      */
     public function storeAdmissionRequest(Request $request, string $token)
     {
+        // Lingua scelta dall'utente nel form pubblico (toggle IT/EN): usata per i messaggi di validazione.
+        $lang = $request->input('lang') === 'en' ? 'en' : 'it';
+        App::setLocale($lang);
+
         $invite = MemberInvite::where('token', $token)->first();
 
         if (! $invite || ! $invite->isValid()) {
             return redirect()->route('members.admission-request.form', ['token' => $token])
-                ->withErrors(['token' => 'Link non valido o scaduto.']);
+                ->withErrors(['token' => $lang === 'en' ? 'Invalid or expired link.' : 'Link non valido o scaduto.']);
         }
 
         $rules = [
@@ -143,7 +170,7 @@ class MemberInviteController extends Controller
             'note' => 'nullable|string',
             'privacy_accepted' => 'required|accepted',
         ];
-        $request->validate($rules);
+        $request->validate($rules, [], self::admissionAttributeNames($lang));
 
         $numeroTessera = (int) Member::max('numero_tessera') + 1;
         Member::create([
@@ -159,6 +186,7 @@ class MemberInviteController extends Controller
             'data_iscrizione' => null,
             'indirizzo' => $request->input('indirizzo'),
             'telefono' => $request->input('telefono'),
+            'lingua' => $lang,
             'note' => $request->input('note'),
         ]);
 
@@ -169,5 +197,39 @@ class MemberInviteController extends Controller
             'submitted' => true,
             'appName' => Settings::get('nome_associazione', config('app.name')),
         ]);
+    }
+
+    /**
+     * Nomi dei campi del form pubblico, nella lingua scelta, per i messaggi di validazione.
+     */
+    private static function admissionAttributeNames(string $lang): array
+    {
+        if ($lang === 'en') {
+            return [
+                'member_type_id' => 'membership type',
+                'nome' => 'first name',
+                'cognome' => 'last name',
+                'email' => 'email',
+                'codice_fiscale' => 'tax code',
+                'data_nascita' => 'date of birth',
+                'indirizzo' => 'address',
+                'telefono' => 'phone',
+                'note' => 'notes',
+                'privacy_accepted' => 'privacy notice',
+            ];
+        }
+
+        return [
+            'member_type_id' => 'tipologia',
+            'nome' => 'nome',
+            'cognome' => 'cognome',
+            'email' => 'email',
+            'codice_fiscale' => 'codice fiscale',
+            'data_nascita' => 'data di nascita',
+            'indirizzo' => 'indirizzo',
+            'telefono' => 'telefono',
+            'note' => 'note',
+            'privacy_accepted' => 'informativa privacy',
+        ];
     }
 }

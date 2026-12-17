@@ -127,6 +127,7 @@ erDiagram
         string stato
         string indirizzo
         string telefono
+        string lingua
         text note
         date domanda_presentata_at
         date ammissione_decisa_at
@@ -477,6 +478,8 @@ erDiagram
         string tipo UK
         string subject
         longtext body_html "nullable"
+        string subject_en "nullable"
+        longtext body_html_en "nullable"
         string timestamps
     }
 

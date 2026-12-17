@@ -22,6 +22,7 @@ const form = useForm({
     stato: 'attivo',
     indirizzo: '',
     telefono: '',
+    lingua: 'it',
     note: '',
     presentare_domanda: false,
     tags: [],
@@ -106,6 +107,15 @@ const form = useForm({
                 <div>
                     <InputLabel for="telefono" value="Telefono" />
                     <TextInput id="telefono" v-model="form.telefono" class="mt-1 block w-full" />
+                </div>
+                <div>
+                    <InputLabel for="lingua" value="Lingua" />
+                    <select id="lingua" v-model="form.lingua" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                        <option value="it">Italiano</option>
+                        <option value="en">Inglese</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Lingua delle email inviate al socio.</p>
+                    <InputError class="mt-1" :message="form.errors.lingua" />
                 </div>
                 <div>
                     <InputLabel for="note" value="Note" />

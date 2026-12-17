@@ -28,6 +28,7 @@ class MemberResource extends JsonResource
             'stato' => $this->stato,
             'indirizzo' => $this->indirizzo,
             'telefono' => $this->telefono,
+            'lingua' => $this->lingua ?? 'it',
             'note' => $this->note,
             'member_type_id' => $this->member_type_id,
             'member_type' => $this->whenLoaded('memberType', fn () => $this->memberType ? [

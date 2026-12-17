@@ -10,6 +10,11 @@ import TextInput from '@/Components/TextInput.vue';
 import RichTextEditor from '@/Components/RichTextEditor.vue';
 
 const bodyEditMode = ref('editor'); // 'editor' | 'raw'
+const activeLang = ref('it'); // 'it' | 'en'
+const languages = [
+    { code: 'it', label: 'Italiano' },
+    { code: 'en', label: 'English' },
+];
 
 const props = defineProps({
     template: Object,
@@ -21,7 +26,22 @@ const props = defineProps({
 const form = useForm({
     subject: props.template?.subject ?? '',
     body_html: props.template?.body_html ?? '',
+    subject_en: props.template?.subject_en ?? '',
+    body_html_en: props.template?.body_html_en ?? '',
 });
+
+// Campi del form nella lingua selezionata (it = subject/body_html, en = subject_en/body_html_en).
+const subjectField = computed(() => (activeLang.value === 'en' ? 'subject_en' : 'subject'));
+const bodyField = computed(() => (activeLang.value === 'en' ? 'body_html_en' : 'body_html'));
+const currentSubject = computed({
+    get: () => form[subjectField.value],
+    set: (v) => { form[subjectField.value] = v; },
+});
+const currentBody = computed({
+    get: () => form[bodyField.value],
+    set: (v) => { form[bodyField.value] = v; },
+});
+const enBodyEmpty = computed(() => (form.body_html_en || '').replace(/<[^>]*>/g, '').trim() === '');
 
 function escapeHtml(s) {
     if (s == null || s === '') return '';
@@ -31,7 +51,7 @@ function escapeHtml(s) {
 }
 
 const previewHtml = computed(() => {
-    let html = form.body_html || '';
+    let html = currentBody.value || '';
     const samples = props.preview_samples || {};
     for (const [key, value] of Object.entries(samples)) {
         const placeholder = '{{' + key + '}}';
@@ -62,13 +82,39 @@ function placeholderLabel(key) {
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="space-y-4 bg-white dark:bg-gray-800 shadow rounded-lg p-6">
                         <div>
-                            <InputLabel for="subject" value="Oggetto *" />
-                            <TextInput id="subject" v-model="form.subject" class="mt-1 block w-full" placeholder="Es: [{{appName}}] Invito..." />
-                            <InputError class="mt-1" :message="form.errors.subject" />
+                            <div class="flex border-b border-gray-200 dark:border-gray-700" role="tablist" aria-label="Lingua del testo">
+                                <button
+                                    v-for="l in languages"
+                                    :key="l.code"
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="activeLang === l.code"
+                                    :class="[
+                                        '-mb-px px-4 py-2 text-sm font-medium border-b-2',
+                                        activeLang === l.code
+                                            ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                                            : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                    ]"
+                                    @click="activeLang = l.code"
+                                >
+                                    {{ l.label }}
+                                    <span v-if="(l.code === 'it' && (form.errors.subject || form.errors.body_html)) || (l.code === 'en' && (form.errors.subject_en || form.errors.body_html_en))" class="ms-1 text-red-600">•</span>
+                                </button>
+                            </div>
+                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                <template v-if="activeLang === 'it'">Testo inviato ai soci con lingua Italiano.</template>
+                                <template v-else>Testo inviato ai soci con lingua Inglese. Se il corpo inglese è vuoto, viene inviato il testo italiano.</template>
+                            </p>
+                            <p v-if="activeLang === 'en' && enBodyEmpty" class="mt-1 text-xs text-amber-600 dark:text-amber-400">Il corpo inglese è vuoto: i soci di lingua inglese riceveranno il testo italiano.</p>
+                        </div>
+                        <div>
+                            <InputLabel :for="subjectField" :value="activeLang === 'it' ? 'Oggetto *' : 'Oggetto (inglese)'" />
+                            <TextInput :id="subjectField" v-model="currentSubject" class="mt-1 block w-full" :placeholder="activeLang === 'it' ? 'Es: [{{appName}}] Invito...' : 'Es: [{{appName}}] Invitation... (vuoto = oggetto italiano)'" />
+                            <InputError class="mt-1" :message="form.errors[subjectField]" />
                         </div>
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-1">
-                                <InputLabel for="body_html" value="Corpo (HTML)" />
+                                <InputLabel :for="bodyField" :value="activeLang === 'it' ? 'Corpo (HTML)' : 'Corpo inglese (HTML)'" />
                                 <div class="flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
                                     <button
                                         type="button"
@@ -96,16 +142,16 @@ function placeholderLabel(key) {
                                     </button>
                                 </div>
                             </div>
-                            <RichTextEditor v-if="bodyEditMode === 'editor'" :key="'body-editor'" id="body_html" v-model="form.body_html" placeholder="Contenuto email in HTML..." min-height="280px" />
+                            <RichTextEditor v-if="bodyEditMode === 'editor'" :key="'body-editor-' + activeLang" :id="bodyField" v-model="currentBody" placeholder="Contenuto email in HTML..." min-height="280px" />
                             <textarea
                                 v-if="bodyEditMode === 'raw'"
                                 id="body_html_raw"
-                                v-model="form.body_html"
+                                v-model="currentBody"
                                 class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-indigo-500 focus:ring-indigo-500 font-mono text-sm min-h-[280px]"
                                 placeholder="<p>Contenuto email in HTML...</p>"
                                 spellcheck="false"
                             />
-                            <InputError class="mt-1" :message="form.errors.body_html" />
+                            <InputError class="mt-1" :message="form.errors[bodyField]" />
                         </div>
                         <div v-if="placeholders?.length" class="rounded-md bg-gray-50 dark:bg-gray-900/50 p-4">
                             <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Placeholder disponibili</p>
@@ -126,7 +172,7 @@ function placeholderLabel(key) {
                         </div>
                     </div>
                     <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
-                        <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Anteprima</p>
+                        <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Anteprima – {{ activeLang === 'it' ? 'Italiano' : 'English' }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">I placeholder sono sostituiti con valori di esempio. L’anteprima si aggiorna in tempo reale.</p>
                         <div class="border border-gray-200 dark:border-gray-600 rounded-md overflow-hidden bg-white dark:bg-gray-900 min-h-[320px]">
                             <div class="p-4 prose prose-sm max-w-none dark:prose-invert min-h-[280px]" v-html="previewHtml" />

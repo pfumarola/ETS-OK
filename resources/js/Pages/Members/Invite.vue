@@ -9,6 +9,7 @@ import TextInput from '@/Components/TextInput.vue';
 
 const form = useForm({
     email: '',
+    lingua: 'it',
 });
 </script>
 
@@ -39,6 +40,15 @@ const form = useForm({
                         autofocus
                     />
                     <InputError class="mt-1" :message="form.errors.email" />
+                </div>
+                <div>
+                    <InputLabel for="lingua" value="Lingua dell'email" />
+                    <select id="lingua" v-model="form.lingua" class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm">
+                        <option value="it">Italiano</option>
+                        <option value="en">Inglese</option>
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">L'email usa il testo del template in questa lingua e il modulo si apre nella stessa lingua.</p>
+                    <InputError class="mt-1" :message="form.errors.lingua" />
                 </div>
                 <div class="flex gap-2">
                     <PrimaryButton type="submit" :disabled="form.processing">
