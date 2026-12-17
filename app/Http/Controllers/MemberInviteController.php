@@ -9,6 +9,7 @@ use App\Models\MemberType;
 use App\Models\Settings;
 use App\Services\PlaceholderResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
@@ -48,6 +49,7 @@ class MemberInviteController extends Controller
         ]);
 
         $link = URL::route('members.admission-request.form', ['token' => $invite->token], true);
+        $linkEn = URL::route('members.admission-request.form', ['token' => $invite->token, 'lang' => 'en'], true);
         $expiryDays = (int) config('member-invite.expiry_days', 7);
         $appName = Settings::get('nome_associazione', config('app.name'));
         $quotaImporto = number_format((float) Settings::get('quota_annuale', 0), 2, ',', '.');
@@ -55,6 +57,7 @@ class MemberInviteController extends Controller
         try {
             $rendered = EmailTemplate::render('invito_ammissione', [
                 'link' => $link,
+                'link_en' => $linkEn,
                 'expiry_days' => (string) $expiryDays,
                 'appName' => $appName,
                 'quota_importo' => $quotaImporto,
@@ -72,10 +75,17 @@ class MemberInviteController extends Controller
                     . "Clicca sul link qui sotto per compilare il modulo (il link è personale e a uso singolo):\n\n"
                     . "{$link}\n\n"
                     . "Il link è valido per {$expiryDays} giorni. Non condividerlo con altri.\n\n"
-                    . "Cordiali saluti,\n{$appName}",
+                    . "Cordiali saluti,\n{$appName}\n\n"
+                    . "----------\n\n"
+                    . "Hello,\n\n"
+                    . "You have been invited to apply for membership of {$appName}.\n\n"
+                    . "Click the link below to fill in the form (the link is personal and can be used only once):\n\n"
+                    . "{$linkEn}\n\n"
+                    . "The link is valid for {$expiryDays} days. Please do not share it.\n\n"
+                    . "Kind regards,\n{$appName}",
                     function ($message) use ($email, $appName) {
                         $message->to($email)
-                            ->subject("[{$appName}] Invito a presentare domanda di ammissione");
+                            ->subject("[{$appName}] Invito a presentare domanda di ammissione / Membership application invitation");
                     }
                 );
             }
@@ -124,11 +134,15 @@ class MemberInviteController extends Controller
      */
     public function storeAdmissionRequest(Request $request, string $token)
     {
+        // Lingua scelta dall'utente nel form pubblico (toggle IT/EN): usata per i messaggi di validazione.
+        $lang = $request->input('lang') === 'en' ? 'en' : 'it';
+        App::setLocale($lang);
+
         $invite = MemberInvite::where('token', $token)->first();
 
         if (! $invite || ! $invite->isValid()) {
             return redirect()->route('members.admission-request.form', ['token' => $token])
-                ->withErrors(['token' => 'Link non valido o scaduto.']);
+                ->withErrors(['token' => $lang === 'en' ? 'Invalid or expired link.' : 'Link non valido o scaduto.']);
         }
 
         $rules = [
@@ -143,7 +157,7 @@ class MemberInviteController extends Controller
             'note' => 'nullable|string',
             'privacy_accepted' => 'required|accepted',
         ];
-        $request->validate($rules);
+        $request->validate($rules, [], self::admissionAttributeNames($lang));
 
         $numeroTessera = (int) Member::max('numero_tessera') + 1;
         Member::create([
@@ -169,5 +183,39 @@ class MemberInviteController extends Controller
             'submitted' => true,
             'appName' => Settings::get('nome_associazione', config('app.name')),
         ]);
+    }
+
+    /**
+     * Nomi dei campi del form pubblico, nella lingua scelta, per i messaggi di validazione.
+     */
+    private static function admissionAttributeNames(string $lang): array
+    {
+        if ($lang === 'en') {
+            return [
+                'member_type_id' => 'membership type',
+                'nome' => 'first name',
+                'cognome' => 'last name',
+                'email' => 'email',
+                'codice_fiscale' => 'tax code',
+                'data_nascita' => 'date of birth',
+                'indirizzo' => 'address',
+                'telefono' => 'phone',
+                'note' => 'notes',
+                'privacy_accepted' => 'privacy notice',
+            ];
+        }
+
+        return [
+            'member_type_id' => 'tipologia',
+            'nome' => 'nome',
+            'cognome' => 'cognome',
+            'email' => 'email',
+            'codice_fiscale' => 'codice fiscale',
+            'data_nascita' => 'data di nascita',
+            'indirizzo' => 'indirizzo',
+            'telefono' => 'telefono',
+            'note' => 'note',
+            'privacy_accepted' => 'informativa privacy',
+        ];
     }
 }

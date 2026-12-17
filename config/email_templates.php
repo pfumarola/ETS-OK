@@ -4,10 +4,11 @@ return [
     'types' => [
         'invito_ammissione' => [
             'label' => 'Invito domanda ammissione',
-            'default_subject' => '[{{appName}}] Invito a presentare domanda di ammissione',
-            'default_body' => '<p>Buongiorno,</p><p>Sei stato/a invitato/a a presentare domanda di ammissione come socio presso {{appName}}.</p><p>Clicca sul link qui sotto per compilare il modulo (il link è personale e a uso singolo):</p><p><a href="{{link}}">{{link}}</a></p><p>Il link è valido per {{expiry_days}} giorni. Non condividerlo con altri.</p><p>Cordiali saluti,<br>{{appName}}</p>',
+            'default_subject' => '[{{appName}}] Invito a presentare domanda di ammissione / Membership application invitation',
+            'default_body' => '<p>Buongiorno,</p><p>Sei stato/a invitato/a a presentare domanda di ammissione come socio presso {{appName}}.</p><p>Clicca sul link qui sotto per compilare il modulo (il link è personale e a uso singolo):</p><p><a href="{{link}}">{{link}}</a></p><p>Il link è valido per {{expiry_days}} giorni. Non condividerlo con altri.</p><p>Cordiali saluti,<br>{{appName}}</p><hr><p><em>English</em></p><p>Hello,</p><p>You have been invited to apply for membership of {{appName}}.</p><p>Click the link below to fill in the form (the link is personal and can be used only once):</p><p><a href="{{link_en}}">{{link_en}}</a></p><p>The link is valid for {{expiry_days}} days. Please do not share it.</p><p>Kind regards,<br>{{appName}}</p>',
             'placeholders' => [
                 'link' => 'Link per compilare la domanda (a uso singolo)',
+                'link_en' => 'Stesso link, con il modulo aperto in inglese',
                 'expiry_days' => 'Giorni di validità del link',
                 'quota_importo' => 'Importo quota annuale formattato (es. 50,00)',
                 'appName' => 'Nome associazione',
