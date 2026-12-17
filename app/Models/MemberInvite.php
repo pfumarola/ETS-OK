@@ -39,7 +39,8 @@ class MemberInvite extends Model
 
     public function markAsUsed(): void
     {
-        $this->update(['used_at' => now()]);
+        // used_at non è fillable: forceFill, altrimenti il valore verrebbe ignorato e il link resterebbe riutilizzabile.
+        $this->forceFill(['used_at' => now()])->save();
     }
 
     public function isValid(): bool
