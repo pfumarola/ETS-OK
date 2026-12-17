@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Models\Attachment;
+use App\Models\EmailTemplate;
 use App\Models\ExpenseRefund;
 use App\Models\Incasso;
 use App\Models\Member;
 use App\Models\Receipt;
 use App\Models\ReceiptTemplate;
 use App\Models\Settings;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -16,6 +18,57 @@ use Illuminate\Support\Facades\Storage;
  */
 class ReceiptService
 {
+    /**
+     * Invia la ricevuta per email (PDF in allegato) usando il template "ricevuta",
+     * nella lingua del socio intestatario (italiano se assente).
+     *
+     * @throws \RuntimeException se il PDF non esiste; rilancia gli errori di invio.
+     */
+    public function sendByEmail(Receipt $receipt, string $email): void
+    {
+        if (! $receipt->file_path || ! Storage::disk('local')->exists($receipt->file_path)) {
+            throw new \RuntimeException('File PDF della ricevuta non trovato. Impossibile inviare.');
+        }
+
+        $receipt->loadMissing('member');
+        $appName = Settings::get('nome_associazione', config('app.name'));
+        $safeNumber = str_replace(['/', '\\'], '-', $receipt->number);
+        $filename = 'ricevuta-' . $safeNumber . '.pdf';
+        $pdfPath = Storage::disk('local')->path($receipt->file_path);
+
+        $rawAmount = null;
+        if ($receipt->receivable) {
+            $rawAmount = $receipt->receivable->amount ?? $receipt->receivable->total ?? null;
+        }
+        $replacements = [
+            'receipt_number' => $receipt->number,
+            'receipt_issued_at' => $receipt->issued_at?->format('d/m/Y') ?? '',
+            'appName' => $appName,
+            'receipt_amount' => $rawAmount !== null && $rawAmount !== '' ? number_format((float) $rawAmount, 2, ',', '.') : '',
+            'recipient_name' => $receipt->member
+                ? trim($receipt->member->cognome . ' ' . $receipt->member->nome)
+                : (string) ($receipt->recipient_name ?? ''),
+            'year' => (string) now()->year,
+        ];
+        // Lingua del socio intestatario, se presente; altrimenti italiano.
+        $rendered = EmailTemplate::render('ricevuta', $replacements, $receipt->member?->lingua);
+
+        if ($rendered) {
+            Mail::html($rendered['body'], function ($message) use ($email, $rendered, $pdfPath, $filename) {
+                $message->to($email)->subject($rendered['subject']);
+                $message->attach($pdfPath, ['as' => $filename, 'mime' => 'application/pdf']);
+            });
+        } else {
+            Mail::send('emails.receipt', [
+                'receipt' => $receipt,
+                'appName' => $appName,
+            ], function ($message) use ($email, $appName, $receipt, $pdfPath, $filename) {
+                $message->to($email)->subject('[' . $appName . '] Ricevuta n. ' . $receipt->number);
+                $message->attach($pdfPath, ['as' => $filename, 'mime' => 'application/pdf']);
+            });
+        }
+    }
+
     /**
      * Genera ricevuta per un incasso. Crea record Receipt e salva PDF su storage.
      */

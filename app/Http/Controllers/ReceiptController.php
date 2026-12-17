@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EmailTemplate;
 use App\Models\Receipt;
-use App\Models\Settings;
 use App\Services\ReceiptService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -90,61 +87,16 @@ class ReceiptController extends Controller
     /**
      * Invia la ricevuta per email al destinatario indicato (PDF in allegato).
      */
-    public function sendEmail(Request $request, Receipt $receipt)
+    public function sendEmail(Request $request, Receipt $receipt, ReceiptService $receiptService)
     {
         $request->validate([
             'email' => 'required|email',
         ]);
 
-        if (! $receipt->file_path || ! Storage::disk('local')->exists($receipt->file_path)) {
-            return redirect()->route('receipts.show', $receipt)
-                ->with('flash', ['type' => 'error', 'message' => 'File PDF della ricevuta non trovato. Impossibile inviare.']);
-        }
-
         $email = $request->input('email');
-        $appName = Settings::get('nome_associazione', config('app.name'));
-        $safeNumber = str_replace(['/', '\\'], '-', $receipt->number);
-        $filename = 'ricevuta-' . $safeNumber . '.pdf';
-
-        $rawAmount = null;
-        if ($receipt->receivable) {
-            $rawAmount = $receipt->receivable->amount ?? $receipt->receivable->total ?? null;
-        }
-        $replacements = [
-            'receipt_number' => $receipt->number,
-            'receipt_issued_at' => $receipt->issued_at?->format('d/m/Y') ?? '',
-            'appName' => $appName,
-            'receipt_amount' => $rawAmount !== null && $rawAmount !== '' ? number_format((float) $rawAmount, 2, ',', '.') : '',
-            'recipient_name' => $receipt->member
-                ? trim($receipt->member->cognome . ' ' . $receipt->member->nome)
-                : (string) ($receipt->recipient_name ?? ''),
-            'year' => (string) now()->year,
-        ];
-        // Lingua del socio intestatario, se presente; altrimenti italiano.
-        $rendered = EmailTemplate::render('ricevuta', $replacements, $receipt->member?->lingua);
 
         try {
-            if ($rendered) {
-                Mail::html($rendered['body'], function ($message) use ($email, $rendered, $receipt, $filename) {
-                    $message->to($email)->subject($rendered['subject']);
-                    $message->attach(Storage::disk('local')->path($receipt->file_path), [
-                        'as' => $filename,
-                        'mime' => 'application/pdf',
-                    ]);
-                });
-            } else {
-                Mail::send('emails.receipt', [
-                    'receipt' => $receipt,
-                    'appName' => $appName,
-                ], function ($message) use ($email, $appName, $receipt, $filename) {
-                    $message->to($email)
-                        ->subject('[' . $appName . '] Ricevuta n. ' . $receipt->number);
-                    $message->attach(Storage::disk('local')->path($receipt->file_path), [
-                        'as' => $filename,
-                        'mime' => 'application/pdf',
-                    ]);
-                });
-            }
+            $receiptService->sendByEmail($receipt, $email);
 
             return redirect()->route('receipts.show', $receipt)
                 ->with('flash', ['type' => 'success', 'message' => 'Ricevuta inviata a ' . $email . '.']);
