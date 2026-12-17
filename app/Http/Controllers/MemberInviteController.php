@@ -8,6 +8,10 @@ use App\Models\MemberInvite;
 use App\Models\MemberType;
 use App\Models\Settings;
 use App\Services\PlaceholderResolver;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
@@ -29,18 +33,20 @@ class MemberInviteController extends Controller
     }
 
     /**
-     * Invia email con link per compilare la domanda di ammissione.
+     * Crea l'invito: lo invia per email oppure mostra il link come QR code.
      */
     public function store(Request $request)
     {
         $this->authorize('create', Member::class);
 
         $request->validate([
-            'email' => 'required|email|max:255',
+            'invio' => 'nullable|in:email,qr',
+            'email' => 'required_unless:invio,qr|nullable|email|max:255',
             'lingua' => 'nullable|in:it,en',
         ]);
 
-        $email = $request->input('email');
+        $invio = $request->input('invio') === 'qr' ? 'qr' : 'email';
+        $email = $request->filled('email') ? $request->input('email') : null;
         $lingua = EmailTemplate::normalizeLanguage($request->input('lingua'));
 
         $invite = MemberInvite::create([
@@ -50,12 +56,16 @@ class MemberInviteController extends Controller
             'invited_by' => $request->user()->id,
         ]);
 
-        // Per l'invito in inglese il link apre il modulo già in inglese.
-        $linkParams = ['token' => $invite->token];
-        if ($lingua === 'en') {
-            $linkParams['lang'] = 'en';
+        if ($invio === 'qr') {
+            $params = ['invite' => $invite->id];
+            if ($lingua === 'en') {
+                $params['lang'] = 'en';
+            }
+
+            return redirect()->route('members.invites.qr', $params);
         }
-        $link = URL::route('members.admission-request.form', $linkParams, true);
+
+        $link = self::admissionLink($invite, $lingua);
         $expiryDays = (int) config('member-invite.expiry_days', 7);
         $appName = Settings::get('nome_associazione', config('app.name'));
         $quotaImporto = number_format((float) Settings::get('quota_annuale', 0), 2, ',', '.');
@@ -115,6 +125,56 @@ class MemberInviteController extends Controller
     }
 
     /**
+     * Mostra il link di invito come QR code (da far inquadrare, stampare o scaricare).
+     */
+    public function qr(Request $request, MemberInvite $invite)
+    {
+        $this->authorize('create', Member::class);
+
+        if (! $invite->isValid()) {
+            return redirect()->route('members.invites.create')
+                ->with('flash', ['type' => 'error', 'message' => 'Questo invito è già stato usato o è scaduto. Generane uno nuovo.']);
+        }
+
+        $lingua = $request->query('lang') === 'en' ? 'en' : 'it';
+        $link = self::admissionLink($invite, $lingua);
+
+        return Inertia::render('Members/InviteQr', [
+            'link' => $link,
+            'qrSvg' => self::qrSvg($link),
+            'email' => $invite->email,
+            'lingua' => $lingua,
+            'expiresAt' => $invite->expires_at->format('d/m/Y H:i'),
+            'appName' => Settings::get('nome_associazione', config('app.name')),
+        ]);
+    }
+
+    /**
+     * Link pubblico al modulo di domanda di ammissione; per l'inglese il modulo si apre già in inglese.
+     */
+    private static function admissionLink(MemberInvite $invite, string $lingua): string
+    {
+        $params = ['token' => $invite->token];
+        if ($lingua === 'en') {
+            $params['lang'] = 'en';
+        }
+
+        return URL::route('members.admission-request.form', $params, true);
+    }
+
+    /**
+     * QR code SVG del link (senza intestazione XML, pronto da inserire nella pagina).
+     */
+    private static function qrSvg(string $link): string
+    {
+        $svg = (new Writer(
+            new ImageRenderer(new RendererStyle(320, 2), new SvgImageBackEnd)
+        ))->writeString($link);
+
+        return trim(substr($svg, strpos($svg, "\n") + 1));
+    }
+
+    /**
      * Mostra il form pubblico per la domanda di ammissione (link dall'email).
      */
     public function showAdmissionRequestForm(string $token)
@@ -134,7 +194,8 @@ class MemberInviteController extends Controller
         $privacyRaw = Settings::get('informativa_privacy_domanda_ammissione', '');
         return Inertia::render('Members/AdmissionRequestForm', [
             'token' => $token,
-            'email' => $invite->email,
+            'email' => $invite->email ?? '',
+            'emailLocked' => (bool) $invite->email,
             'memberTypes' => MemberType::orderBy('name')->get(['id', 'name', 'display_name']),
             'appName' => Settings::get('nome_associazione', config('app.name')),
             'invalid' => false,
@@ -162,7 +223,10 @@ class MemberInviteController extends Controller
             'member_type_id' => 'required|exists:member_types,id',
             'nome' => 'required|string|max:255',
             'cognome' => 'required|string|max:255',
-            'email' => 'required|email|max:255|in:' . $invite->email,
+            // Invito via email: l'indirizzo è quello invitato. Invito via QR senza email: lo inserisce l'aspirante.
+            'email' => $invite->email
+                ? 'required|email|max:255|in:' . $invite->email
+                : 'required|email|max:255',
             'codice_fiscale' => 'nullable|string|max:64',
             'data_nascita' => 'nullable|date',
             'indirizzo' => 'nullable|string|max:255',

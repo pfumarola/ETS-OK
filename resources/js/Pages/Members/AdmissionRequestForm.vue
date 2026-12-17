@@ -92,6 +92,7 @@ watch(lang, (value) => {
 const props = defineProps({
     token: String,
     email: { type: String, default: '' },
+    emailLocked: { type: Boolean, default: true },
     memberTypes: { type: Array, default: () => [] },
     appName: { type: String, default: '' },
     invalid: { type: Boolean, default: false },
@@ -210,9 +211,10 @@ const submit = () => {
                         id="email"
                         v-model="form.email"
                         type="email"
-                        class="mt-1 block w-full bg-gray-100 dark:bg-gray-700"
+                        class="mt-1 block w-full"
+                        :class="emailLocked ? 'bg-gray-100 dark:bg-gray-700' : ''"
                         required
-                        readonly
+                        :readonly="emailLocked"
                     />
                     <InputError class="mt-1" :message="form.errors.email" />
                 </div>
