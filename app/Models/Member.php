@@ -30,6 +30,7 @@ class Member extends Model
         'stato',
         'indirizzo',
         'telefono',
+        'lingua',
         'note',
         'domanda_presentata_at',
         'ammissione_decisa_at',
@@ -44,6 +45,23 @@ class Member extends Model
         'motivo_esclusione',
         'deceduto_at',
     ];
+
+    /** Lingua predefinita per le comunicazioni (email). */
+    protected $attributes = [
+        'lingua' => 'it',
+    ];
+
+    /** Lingue supportate per le comunicazioni al socio. */
+    public const LINGUE = [
+        'it' => 'Italiano',
+        'en' => 'Inglese',
+    ];
+
+    /** Salva la lingua solo se supportata, altrimenti italiano. */
+    protected function setLinguaAttribute($value): void
+    {
+        $this->attributes['lingua'] = array_key_exists((string) $value, self::LINGUE) ? (string) $value : 'it';
+    }
 
     /** Salva il codice fiscale sempre in maiuscolo. */
     protected function setCodiceFiscaleAttribute($value): void

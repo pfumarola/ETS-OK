@@ -45,6 +45,7 @@ class UpdateMemberRequest extends FormRequest
                 'deceduto_at' => 'nullable|date',
                 'indirizzo' => 'nullable|string|max:255',
                 'telefono' => 'nullable|string|max:50',
+                'lingua' => 'nullable|in:it,en',
                 'note' => 'nullable|string',
                 'tags' => 'nullable|array',
                 'tags.*' => 'string|max:50',
@@ -59,6 +60,7 @@ class UpdateMemberRequest extends FormRequest
             'data_nascita' => 'nullable|date',
             'indirizzo' => 'nullable|string|max:255',
             'telefono' => 'nullable|string|max:50',
+            'lingua' => 'nullable|in:it,en',
         ];
     }
 }

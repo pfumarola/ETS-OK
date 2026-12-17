@@ -37,9 +37,11 @@ class MemberInviteController extends Controller
 
         $request->validate([
             'email' => 'required|email|max:255',
+            'lingua' => 'nullable|in:it,en',
         ]);
 
         $email = $request->input('email');
+        $lingua = EmailTemplate::normalizeLanguage($request->input('lingua'));
 
         $invite = MemberInvite::create([
             'email' => $email,
@@ -48,8 +50,12 @@ class MemberInviteController extends Controller
             'invited_by' => $request->user()->id,
         ]);
 
-        $link = URL::route('members.admission-request.form', ['token' => $invite->token], true);
-        $linkEn = URL::route('members.admission-request.form', ['token' => $invite->token, 'lang' => 'en'], true);
+        // Per l'invito in inglese il link apre il modulo già in inglese.
+        $linkParams = ['token' => $invite->token];
+        if ($lingua === 'en') {
+            $linkParams['lang'] = 'en';
+        }
+        $link = URL::route('members.admission-request.form', $linkParams, true);
         $expiryDays = (int) config('member-invite.expiry_days', 7);
         $appName = Settings::get('nome_associazione', config('app.name'));
         $quotaImporto = number_format((float) Settings::get('quota_annuale', 0), 2, ',', '.');
@@ -57,17 +63,31 @@ class MemberInviteController extends Controller
         try {
             $rendered = EmailTemplate::render('invito_ammissione', [
                 'link' => $link,
-                'link_en' => $linkEn,
+                // Compatibilità con template che usano ancora {{link_en}}.
+                'link_en' => URL::route('members.admission-request.form', ['token' => $invite->token, 'lang' => 'en'], true),
                 'expiry_days' => (string) $expiryDays,
                 'appName' => $appName,
                 'quota_importo' => $quotaImporto,
                 'year' => (string) now()->year,
-            ]);
+            ], $lingua);
 
             if ($rendered) {
                 Mail::html($rendered['body'], function ($message) use ($email, $rendered) {
                     $message->to($email)->subject($rendered['subject']);
                 });
+            } elseif ($lingua === 'en') {
+                Mail::raw(
+                    "Hello,\n\n"
+                    . "You have been invited to apply for membership of {$appName}.\n\n"
+                    . "Click the link below to fill in the form (the link is personal and can be used only once):\n\n"
+                    . "{$link}\n\n"
+                    . "The link is valid for {$expiryDays} days. Please do not share it.\n\n"
+                    . "Kind regards,\n{$appName}",
+                    function ($message) use ($email, $appName) {
+                        $message->to($email)
+                            ->subject("[{$appName}] Invitation to apply for membership");
+                    }
+                );
             } else {
                 Mail::raw(
                     "Buongiorno,\n\n"
@@ -75,17 +95,10 @@ class MemberInviteController extends Controller
                     . "Clicca sul link qui sotto per compilare il modulo (il link è personale e a uso singolo):\n\n"
                     . "{$link}\n\n"
                     . "Il link è valido per {$expiryDays} giorni. Non condividerlo con altri.\n\n"
-                    . "Cordiali saluti,\n{$appName}\n\n"
-                    . "----------\n\n"
-                    . "Hello,\n\n"
-                    . "You have been invited to apply for membership of {$appName}.\n\n"
-                    . "Click the link below to fill in the form (the link is personal and can be used only once):\n\n"
-                    . "{$linkEn}\n\n"
-                    . "The link is valid for {$expiryDays} days. Please do not share it.\n\n"
-                    . "Kind regards,\n{$appName}",
+                    . "Cordiali saluti,\n{$appName}",
                     function ($message) use ($email, $appName) {
                         $message->to($email)
-                            ->subject("[{$appName}] Invito a presentare domanda di ammissione / Membership application invitation");
+                            ->subject("[{$appName}] Invito a presentare domanda di ammissione");
                     }
                 );
             }
@@ -173,6 +186,7 @@ class MemberInviteController extends Controller
             'data_iscrizione' => null,
             'indirizzo' => $request->input('indirizzo'),
             'telefono' => $request->input('telefono'),
+            'lingua' => $lang,
             'note' => $request->input('note'),
         ]);
 

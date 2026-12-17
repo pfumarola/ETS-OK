@@ -376,7 +376,7 @@ class MemberController extends Controller
             'signed_token' => app(SignedTokenService::class)->issue($member),
             'expiry_days' => (string) SignedTokenService::expiryDays(),
         ];
-        $rendered = EmailTemplate::render('notifica_approvazione_socio', $replacements);
+        $rendered = EmailTemplate::render('notifica_approvazione_socio', $replacements, $member->lingua);
         if (! $rendered) {
             return false;
         }

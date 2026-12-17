@@ -154,6 +154,7 @@ const submitEsclusione = () => {
                         </dd>
                     </div>
                     <div><dt class="text-sm text-gray-500 dark:text-gray-400">Telefono</dt><dd>{{ member.telefono || '—' }}</dd></div>
+                    <div><dt class="text-sm text-gray-500 dark:text-gray-400">Lingua</dt><dd>{{ member.lingua === 'en' ? 'Inglese' : 'Italiano' }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">Indirizzo</dt><dd>{{ member.indirizzo || '—' }}</dd></div>
                     <div v-if="member.note" class="sm:col-span-2"><dt class="text-sm text-gray-500 dark:text-gray-400">Note</dt><dd class="whitespace-pre-wrap">{{ member.note }}</dd></div>
                 </dl>

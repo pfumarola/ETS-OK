@@ -120,7 +120,8 @@ class ReceiptController extends Controller
                 : (string) ($receipt->recipient_name ?? ''),
             'year' => (string) now()->year,
         ];
-        $rendered = EmailTemplate::render('ricevuta', $replacements);
+        // Lingua del socio intestatario, se presente; altrimenti italiano.
+        $rendered = EmailTemplate::render('ricevuta', $replacements, $receipt->member?->lingua);
 
         try {
             if ($rendered) {

@@ -59,6 +59,8 @@ class EmailTemplateController extends Controller
                 'tipo' => $tipo,
                 'subject' => $config['default_subject'] ?? '[{{appName}}]',
                 'body_html' => $config['default_body'] ?? '',
+                'subject_en' => $config['default_subject_en'] ?? '',
+                'body_html_en' => $config['default_body_en'] ?? '',
             ]);
         }
 
@@ -72,6 +74,8 @@ class EmailTemplateController extends Controller
                 'tipo' => $template->tipo,
                 'subject' => $template->subject,
                 'body_html' => $template->body_html ?? '',
+                'subject_en' => $template->subject_en ?? '',
+                'body_html_en' => $template->body_html_en ?? '',
             ],
             'typeLabel' => $config['label'] ?? $tipo,
             'placeholders' => $placeholders,
@@ -89,6 +93,8 @@ class EmailTemplateController extends Controller
         $request->validate([
             'subject' => 'required|string|max:255',
             'body_html' => 'nullable|string',
+            'subject_en' => 'nullable|string|max:255',
+            'body_html_en' => 'nullable|string',
         ]);
 
         EmailTemplate::updateOrCreate(
@@ -96,6 +102,8 @@ class EmailTemplateController extends Controller
             [
                 'subject' => $request->input('subject'),
                 'body_html' => $request->input('body_html', ''),
+                'subject_en' => $request->input('subject_en'),
+                'body_html_en' => $request->input('body_html_en'),
             ]
         );
 
