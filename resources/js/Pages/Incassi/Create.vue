@@ -53,6 +53,7 @@ const form = useForm({
     description: props.preselectedType === 'altro' ? '' : (props.preselectedType === 'donazione' ? (props.causale_default_donazione ?? 'Erogazione liberale') : (props.preselectedDescription ?? props.causale_default_quota ?? '')),
     rendiconto_code: '',
     issue_receipt: true,
+    send_receipt_email: true,
     genera_prima_nota: true,
     confirm_anno_precedente: false,
     receipt_text_override: normalizeTemplateToHtml(props.receiptTemplateTexts?.[props.preselectedType] ?? ''),
@@ -62,6 +63,14 @@ const subscriptionsForMember = computed(() => {
     if (!form.member_id) return [];
     const m = props.members.find(m => m.id == form.member_id);
     return m?.subscriptions ?? [];
+});
+
+/** Email del socio selezionato (la ricevuta si può inviare solo a un socio con email). */
+const selectedMemberEmail = computed(() => {
+    if (!form.member_id) return '';
+    if ((form.type === 'donazione' || form.type === 'altro') && form.donor_mode !== 'member') return '';
+    const m = props.members.find(m => m.id == form.member_id);
+    return (m?.email || '').trim();
 });
 
 /** Al cambio tipo incasso imposta la causale di default da settings (per quota/donazione); per altro lascia description. */
@@ -105,7 +114,10 @@ function onSubmit(withConfirm = false) {
         else form.donor_name = '';
     }
     form.confirm_anno_precedente = isConfirm;
-    form.post(route('incassi.store'));
+    form.transform((data) => ({
+        ...data,
+        send_receipt_email: data.issue_receipt && data.send_receipt_email && selectedMemberEmail.value !== '',
+    })).post(route('incassi.store'));
 }
 
 function confirmAnnoPrecedenteProceed() {
@@ -263,6 +275,14 @@ function confirmAnnoPrecedenteProceed() {
                 <div class="flex items-center">
                     <input id="issue_receipt" v-model="form.issue_receipt" type="checkbox" class="rounded border-gray-300 dark:border-gray-700 shadow-sm" />
                     <label for="issue_receipt" class="ml-2 text-sm text-gray-700 dark:text-gray-300">Emetti ricevuta</label>
+                </div>
+                <div v-if="form.issue_receipt" class="flex items-center">
+                    <input id="send_receipt_email" v-model="form.send_receipt_email" type="checkbox" :disabled="!selectedMemberEmail" class="rounded border-gray-300 dark:border-gray-700 shadow-sm disabled:opacity-50" />
+                    <label for="send_receipt_email" class="ml-2 text-sm" :class="selectedMemberEmail ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500'">
+                        Invia ricevuta via email
+                        <span v-if="selectedMemberEmail" class="text-gray-500 dark:text-gray-400">({{ selectedMemberEmail }})</span>
+                        <span v-else class="text-gray-400 dark:text-gray-500">(nessuna email disponibile per il destinatario)</span>
+                    </label>
                 </div>
                 <div v-if="form.issue_receipt">
                     <InputLabel for="receipt_text_override" value="Testo ricevuta (modificabile)" />

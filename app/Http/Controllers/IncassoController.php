@@ -203,7 +203,7 @@ class IncassoController extends Controller
             ];
         }
         return Inertia::render('Incassi/Create', [
-            'members' => Member::with('subscriptions')->orderBy('cognome')->orderBy('nome')->get(['id', 'nome', 'cognome']),
+            'members' => Member::with('subscriptions')->orderBy('cognome')->orderBy('nome')->get(['id', 'nome', 'cognome', 'email']),
             'conti' => $conti,
             'preselectedType' => $preselectedType,
             'preselectedMember' => $member,
@@ -232,6 +232,7 @@ class IncassoController extends Controller
             'conto_id' => 'required|exists:conti,id',
             'description' => 'nullable|string|max:255',
             'issue_receipt' => 'boolean',
+            'send_receipt_email' => 'boolean',
             'genera_prima_nota' => 'boolean',
             'confirm_anno_precedente' => 'boolean',
             'receipt_text_override' => 'nullable|string|max:50000',
@@ -316,16 +317,34 @@ class IncassoController extends Controller
             ]);
         }
 
+        $flash = ['type' => 'success', 'message' => 'Incasso registrato.'];
         if ($issueReceipt && ($incasso->member_id || $incasso->donor_name)) {
+            $receipt = null;
             try {
-                $receiptService->generateForIncasso($incasso, $request->input('receipt_text_override'));
+                $receipt = $receiptService->generateForIncasso($incasso, $request->input('receipt_text_override'));
             } catch (\Throwable $e) {
+            }
+
+            // Invio della ricevuta per email al socio, se richiesto e se ha un indirizzo.
+            $email = trim((string) $incasso->member?->email);
+            if ($request->boolean('send_receipt_email') && $email !== '') {
+                if ($receipt) {
+                    try {
+                        $receiptService->sendByEmail($receipt, $email);
+                        $flash['message'] = 'Incasso registrato. Ricevuta inviata a ' . $email . '.';
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $flash = ['type' => 'warning', 'message' => 'Incasso registrato, ma invio della ricevuta non riuscito: ' . $e->getMessage()];
+                    }
+                } else {
+                    $flash = ['type' => 'warning', 'message' => 'Incasso registrato, ma la ricevuta non è stata generata e non è stata inviata.'];
+                }
             }
         }
 
         $route = $incasso->type === Incasso::TYPE_DONAZIONE ? 'donazioni.index'
             : ($incasso->type === Incasso::TYPE_ALTRO ? 'incassi-generici.index' : 'quote-sociali.index');
-        return redirect()->route($route)->with('flash', ['type' => 'success', 'message' => 'Incasso registrato.']);
+        return redirect()->route($route)->with('flash', $flash);
     }
 
     public function show(Incasso $incasso)
